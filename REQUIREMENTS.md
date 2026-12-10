@@ -1,7 +1,7 @@
 # SEO Dashboard — Documento dei Requisiti & Task
 
 - **Versione target corrente**: `v1.0.0`
-- **Ultimo aggiornamento**: `2026-12-09`
+- **Ultimo aggiornamento**: `2026-12-10`
 - **Scopo del documento**: Fonte unica di verità per requisiti funzionali, architetturali e tracciamento dello stato di avanzamento di **SEO Dashboard**. Ogni nuova feature va definita qui prima di passare all'implementazione.
 
 ---
@@ -11,11 +11,11 @@
 | Fase | Completati | Totali | Avanzamento (%) | Stato |
 | :--- | :---: | :---: | :---: | :--- |
 | Fase 1 — Bootstrap, Docker & Fondamenta | 11 | 11 | 100% | `DONE` |
-| Fase 2 — SEO Spider | 0 | 10 | 0% | `TODO` |
+| Fase 2 — SEO Spider | 10 | 10 | 100% | `DONE` |
 | Fase 3 — Google Search Console & Report Settimanali | 0 | 9 | 0% | `TODO` |
 | Fase 4 — Agente Autonomo di Discovery & Schede | 0 | 10 | 0% | `TODO` |
 | Fase 5 — Hardening Homelab & Release GitHub v1.0 | 0 | 6 | 0% | `TODO` |
-| **Totale v1.0** | **11** | **46** | **24%** | **`IN_PROGRESS`** |
+| **Totale v1.0** | **21** | **46** | **46%** | **`IN_PROGRESS`** |
 
 ---
 
@@ -108,44 +108,44 @@ Per mantenere allineati analisi, pianificazione e codice, ogni nuova funzionalit
 ### Fase 2 — SEO Spider
 
 #### F-005 — Motore Crawler Asincrono & Audit Tecnico
-- **Stato**: `TODO`
+- **Stato**: `DONE`
 - **Obiettivo**: Analizzare la struttura tecnica di un sito web individuando errori bloccanti, avvisi SEO e anomalie di linking.
 - **Criteri di accettazione**:
   - Il crawler rispetta rate-limit, limiti di profondità/URL e opzionalmente `robots.txt`.
   - Ogni URL scansionato espone tutte le metriche tecniche e le segnalazioni classificate per severità.
 - **Task**:
-  - [ ] `TODO` **T-012**: Implementare crawler asincrono con `httpx` + `selectolax` (rate-limit configurabile, max URL/profondità, rispetto opzionale `robots.txt`, discovery da `sitemap.xml`)
-  - [ ] `TODO` **T-013**: Estrarre metriche tecniche per URL (status code, catene redirect, canonical, meta title/description, H1–H6, word count, link interni/esterni, broken link 4xx/5xx, immagini senza `alt`, `noindex`/`nofollow`, JSON-LD, TTFB)
-  - [ ] `TODO` **T-014**: Implementare rilevamento pagine orfane e regole di severità (Critici / Avvisi / Info) salvate su PostgreSQL
+  - [x] `DONE` **T-012**: Implementare crawler asincrono con `httpx` + `selectolax` (rate-limit configurabile, max URL/profondità, rispetto opzionale `robots.txt`, discovery da `sitemap.xml`)
+  - [x] `DONE` **T-013**: Estrarre metriche tecniche per URL (status code, catene redirect, canonical, meta title/description, H1–H6, word count, link interni/esterni, broken link 4xx/5xx, immagini senza `alt`, `noindex`/`nofollow`, JSON-LD, TTFB)
+  - [x] `DONE` **T-014**: Implementare rilevamento pagine orfane e regole di severità (Critici / Avvisi / Info) salvate su PostgreSQL
 
 #### F-006 — Rilevamento Contenuti Duplicati & Quasi-Duplicati
-- **Stato**: `TODO`
+- **Stato**: `DONE`
 - **Obiettivo**: Individuare duplicazioni esatte e contenuti molto simili all'interno del sito scansionato.
 - **Criteri di accettazione**:
   - I duplicati esatti e quasi-duplicati sopra soglia configurabile vengono raggruppati in cluster consultabili.
 - **Task**:
-  - [ ] `TODO` **T-015**: Implementare hashing SHA-256 del testo principale normalizzato per individuare duplicati esatti
-  - [ ] `TODO` **T-016**: Implementare calcolo SimHash / MinHash con soglia configurabile (es. >85%) e raggruppamento in cluster
+  - [x] `DONE` **T-015**: Implementare hashing SHA-256 del testo principale normalizzato per individuare duplicati esatti
+  - [x] `DONE` **T-016**: Implementare calcolo SimHash / MinHash con soglia configurabile (es. >85%) e raggruppamento in cluster
 
 #### F-007 — Analisi Keyword Gap & Cannibalizzazione
-- **Stato**: `TODO`
+- **Stato**: `DONE`
 - **Obiettivo**: Scoprire opportunità di keyword mancanti rispetto ai competitor e conflitti interni di intento.
 - **Criteri di accettazione**:
   - Il sistema genera una matrice keyword gap confrontando il sito target con 1–3 competitor o liste CSV.
   - Segnala potenziali cannibalizzazioni e pagine con contenuto scarso su query rilevanti.
 - **Task**:
-  - [ ] `TODO` **T-017**: Implementare estrazione keyword/n-grammi principali dalle pagine tramite TF-IDF (`scikit-learn`) con integrazione opzionale query GSC
-  - [ ] `TODO` **T-018**: Implementare scansione siti competitor (1–3 domini) o import CSV keyword per calcolare il gap di topic/keyword
-  - [ ] `TODO` **T-019**: Aggiungere rilevamento cannibalizzazione interna e pagine thin-content su query ad alte impressioni
+  - [x] `DONE` **T-017**: Implementare estrazione keyword/n-grammi principali dalle pagine tramite TF-IDF (`scikit-learn`) con integrazione opzionale query GSC
+  - [x] `DONE` **T-018**: Implementare scansione siti competitor (1–3 domini) o import CSV keyword per calcolare il gap di topic/keyword
+  - [x] `DONE` **T-019**: Aggiungere rilevamento cannibalizzazione interna e pagine thin-content su query ad alte impressioni
 
 #### F-008 — Interfaccia UI Spider & Export
-- **Stato**: `TODO`
+- **Stato**: `DONE`
 - **Obiettivo**: Offrire una UI reattiva per avviare crawl, seguire il progresso dal vivo ed esplorare/esportare i risultati.
 - **Criteri di accettazione**:
   - L'utente vede l'avanzamento in tempo reale via SSE e può filtrare ed esportare i dati in CSV/JSON.
 - **Task**:
-  - [ ] `TODO` **T-020**: Implementare endpoint SSE per avanzamento crawl in tempo reale e pagina di lancio/monitoraggio crawl
-  - [ ] `TODO` **T-021**: Creare dashboard audit con riepilogo severità, tabella URL filtrabile, vista cluster duplicati, matrice keyword gap ed export CSV/JSON
+  - [x] `DONE` **T-020**: Implementare endpoint SSE per avanzamento crawl in tempo reale e pagina di lancio/monitoraggio crawl
+  - [x] `DONE` **T-021**: Creare dashboard audit con riepilogo severità, tabella URL filtrabile, vista cluster duplicati, matrice keyword gap ed export CSV/JSON
 
 ---
 

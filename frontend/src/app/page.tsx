@@ -31,7 +31,7 @@ export default function OverviewPage() {
       title: "SEO Spider",
       href: "/spider",
       icon: Bug,
-      status: "Fase 2",
+      status: "Attivo",
       description: "Audit tecnico, contenuti duplicati e analisi Keyword Gap.",
     },
     {
