@@ -10,6 +10,7 @@ from urllib.robotparser import RobotFileParser
 import httpx
 
 from app.modules.spider.parser import ParsedPage, normalize_url, parse_html
+from app.modules.spider.renderer import render_page_js
 
 USER_AGENT = "SEODashboardSpider/1.0 (+https://github.com/giuseppefrattura/SEO-Dashboard)"
 
@@ -23,6 +24,8 @@ class CrawlConfig:
     use_sitemap: bool = True
     similarity_threshold: float = 0.85
     timeout_seconds: float = 15.0
+    render_js: bool = False
+    js_wait_ms: int = 1500
 
 
 @dataclass
@@ -35,9 +38,11 @@ class RawCrawledPage:
     ttfb_ms: float
     redirect_chain: list[dict] = field(default_factory=list)
     parsed: ParsedPage = field(default_factory=ParsedPage)
+    rendered_with_js: bool = False
 
 
 ProgressCallback = Callable[[int, int, str], Awaitable[None]]
+JsRenderer = Callable[[str, int], Awaitable[str]]
 
 
 class AsyncSpider:
@@ -48,6 +53,7 @@ class AsyncSpider:
         start_url: str,
         config: CrawlConfig | None = None,
         transport: httpx.AsyncBaseTransport | None = None,
+        js_renderer: JsRenderer | None = None,
     ) -> None:
         normalized_seed = normalize_url(start_url)
         if normalized_seed is None:
@@ -57,6 +63,7 @@ class AsyncSpider:
         self.base_origin = f"{urlparse(normalized_seed).scheme}://{self.base_host}"
         self.config = config or CrawlConfig()
         self.transport = transport
+        self.js_renderer = js_renderer
         self._last_request_ts = 0.0
 
     async def _throttle(self) -> None:
@@ -227,9 +234,21 @@ class AsyncSpider:
                 final_url = str(response.url)
                 content_type = (response.headers.get("content-type") or "").lower()
                 is_html = "text/html" in content_type or "application/xhtml+xml" in content_type
+                html_body = response.text
+                rendered_js = False
+
+                if self.config.render_js and is_html and response.status_code < 400:
+                    renderer_fn = self.js_renderer or render_page_js
+                    try:
+                        html_body = await renderer_fn(final_url, self.config.js_wait_ms)
+                        rendered_js = True
+                    except Exception:
+                        html_body = response.text
+                        rendered_js = False
+
                 parsed = (
                     parse_html(
-                        response.text,
+                        html_body,
                         final_url,
                         headers={k.lower(): v for k, v in response.headers.items()},
                     )
@@ -247,6 +266,7 @@ class AsyncSpider:
                         ttfb_ms=ttfb_ms,
                         redirect_chain=redirect_chain,
                         parsed=parsed,
+                        rendered_with_js=rendered_js,
                     )
                 )
 

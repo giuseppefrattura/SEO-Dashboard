@@ -17,7 +17,10 @@
 | Fase 5 — Hardening Homelab & Release GitHub v1.0 | 6 | 6 | 100% | `DONE` |
 | **Totale v1.0** | **46** | **46** | **100%** | **`DONE`** |
 | Fase 6 — Server MCP Integrato (v1.1) | 6 | 6 | 100% | `DONE` |
-| **Totale Complessivo** | **52** | **52** | **100%** | **`DONE`** |
+| Fase 7 — Spider Avanzato & Multi-Utente (v1.1) | 6 | 6 | 100% | `DONE` |
+| Fase 8 — Monitoring, AI Visibility & White-Label (v1.1) | 8 | 8 | 100% | `DONE` |
+| Fase 9 — Analytics Esterni & SERP Rank Tracker (v1.1) | 7 | 7 | 100% | `DONE` |
+| **Totale Complessivo** | **73** | **73** | **100%** | **`DONE`** |
 
 ---
 
@@ -295,67 +298,123 @@ Per mantenere allineati analisi, pianificazione e codice, ogni nuova funzionalit
 
 ---
 
-## 5. Backlog — Nuove Feature Future (`v1.1+`)
+### Fase 7 — Spider Avanzato & Multi-Utente (v1.1)
 
-Questa sezione raccoglie le idee e le nuove feature proposte dopo la v1.0. Prima di implementare qualsiasi voce qui sotto, completarne i criteri di accettazione e i task `T-XXX` seguendo il processo descritto nella Sezione 3.
-
-### F-021 — Rendering JavaScript / SPA nello Spider (`IDEA`)
-- **Stato**: `IDEA`
+#### F-021 — Rendering JavaScript / SPA nello Spider
+- **Stato**: `DONE`
 - **Target**: `v1.1`
-- **Obiettivo**: Aggiungere supporto opzionale a Playwright per eseguire il crawling di siti SPA o fortemente basati su rendering client-side.
-- **Task**: *(da dettagliare prima dell'implementazione)*
+- **Obiettivo**: Supportare opzionalmente il rendering JavaScript tramite Playwright nei crawl dello Spider per siti SPA o client-side rendered.
+- **Criteri di accettazione**:
+  - `CrawlConfig` espone `render_js` e `js_wait_ms`, salvando `rendered_with_js` per pagina.
+  - Il toggle è attivabile dalla UI di lancio crawl dello Spider.
+- **Task**:
+  - [x] `DONE` **T-053**: Implementare modulo `renderer.py` con supporto Playwright opzionale (`js_renderer` iniettabile in `AsyncSpider`), campo `rendered_with_js` su `CrawledPage` e toggle in UI Spider
 
-### F-022 — Multi-Utente & Controllo Accessi per Cliente (`IDEA`)
-- **Stato**: `IDEA`
+#### F-024 — Crawl Diff (Confronto tra scansioni)
+- **Stato**: `DONE`
 - **Target**: `v1.1`
-- **Obiettivo**: Permettere l'accesso in sola lettura o editoriale a collaboratori e clienti finali con permessi granulari per progetto.
-- **Task**: *(da dettagliare prima dell'implementazione)*
+- **Obiettivo**: Confrontare automaticamente l'ultimo crawl con uno precedente evidenziando nuovi 4xx/5xx, cambi di title/canonical e nuove pagine `noindex`.
+- **Criteri di accettazione**:
+  - L'API `GET /api/v1/spider/crawls/{crawl_id}/diff` calcola il diff rispetto al crawl precedente (o `baseline_crawl_id`).
+  - La UI Spider mostra la tab dedicata **Diff Crawl**.
+- **Task**:
+  - [x] `DONE` **T-054**: Implementare motore `diff.py` e endpoint `GET /api/v1/spider/crawls/{crawl_id}/diff` con tab dedicata nella UI Spider
 
-### F-023 — Monitoraggio Core Web Vitals & PageSpeed Insights (`IDEA`)
-- **Stato**: `IDEA`
-- **Target**: `v1.2`
-- **Obiettivo**: Integrare controlli periodici Lighthouse / PageSpeed Insights e tracciarne lo storico nei report settimanali.
-- **Task**: *(da dettagliare prima dell'implementazione)*
+#### F-022 — Multi-Utente & Controllo Accessi per Cliente
+- **Stato**: `DONE`
+- **Target**: `v1.1`
+- **Obiettivo**: Permettere l'accesso multi-utente con ruoli (`admin`, `editor`, `viewer`) e assegnazione granulare ai clienti.
+- **Criteri di accettazione**:
+  - Oltre al superadmin `.env`, gli utenti su DB possono autenticarsi via `/api/v1/auth/login` con password hashata PBKDF2.
+  - Gli utenti non admin vedono solo i clienti assegnati e rispettano i permessi di lettura/scrittura.
+- **Task**:
+  - [x] `DONE` **T-055**: Creare modelli `User` e `UserClientAccess` con migrazione Alembic `0005_v1_1_features`
+  - [x] `DONE` **T-056**: Estendere `security.py` e `/api/v1/auth` per utenti DB, ruoli `admin`/`editor`/`viewer` e `assert_client_access`
+  - [x] `DONE` **T-057**: Creare CRUD `/api/v1/users` (admin-only) + assegnazione permessi per cliente e UI gestione utenti in Impostazioni
+  - [x] `DONE` **T-058**: Scrivere test backend `test_users_and_rbac.py` e `test_spider_v1_1.py`
 
 ---
 
-## 6. Feature da Implementare in un Secondo Momento (Ispirate al Mercato)
+### Fase 8 — Monitoring, AI Visibility & White-Label (v1.1)
 
-Questa sezione raccoglie le funzionalità aggiuntive emerse dal confronto con altri tool SEO open-source e commerciali, da dettagliare in task `T-XXX` e pianificare in una fase successiva alla v1.0 seguendo il processo della Sezione 3.
+#### F-023 — Monitoraggio Core Web Vitals & PageSpeed Insights
+- **Stato**: `DONE`
+- **Target**: `v1.1`
+- **Obiettivo**: Eseguire controlli PageSpeed Insights (Performance/SEO/Accessibility, LCP, INP, CLS, FCP, TTFB) e includerli nei report settimanali.
+- **Criteri di accettazione**:
+  - Gli snapshot CWV sono salvati su `pagespeed_snapshots` e consultabili in UI.
+- **Task**:
+  - [x] `DONE` **T-059**: Implementare `pagespeed.py` + endpoint `/api/v1/monitoring/pagespeed` e integrazione nei report settimanali
 
-### F-024 — Crawl Diff (Confronto tra scansioni) (`IDEA`)
-- **Stato**: `IDEA`
-- **Target**: `Futuro`
-- **Obiettivo**: Confrontare automaticamente l'ultimo crawl con il precedente per evidenziare nuove pagine `404`, cambi di `title`/`canonical`, o pagine diventate `noindex` all'improvviso.
-- **Task**: *(da dettagliare prima dell'implementazione)*
+#### F-025 — AI Visibility / GEO & AI Bot Audit
+- **Stato**: `DONE`
+- **Target**: `v1.1`
+- **Obiettivo**: Analizzare `robots.txt` per i bot AI (`GPTBot`, `ClaudeBot`, `PerplexityBot`, `Google-Extended`), validare `llms.txt` e stimare lo score GEO + citazioni AI.
+- **Criteri di accettazione**:
+  - L'audit calcola `geo_score` (0–100), regole bot AI, stato `llms.txt` e raccomandazioni salvati su `ai_visibility_audits`.
+- **Task**:
+  - [x] `DONE` **T-060**: Implementare `ai_visibility.py` + endpoint `/api/v1/monitoring/ai-visibility`
 
-### F-025 — AI Visibility / GEO & AI Bot Audit (`IDEA`)
-- **Stato**: `IDEA`
-- **Target**: `Futuro`
-- **Obiettivo**: Verificare `robots.txt` per i bot AI (`GPTBot`, `ClaudeBot`, `PerplexityBot`), validare la presenza di `llms.txt` e controllare se il sito è citato nei motori AI.
-- **Task**: *(da dettagliare prima dell'implementazione)*
+#### F-027 — Watchdog `robots.txt` / Sitemap / Meta Critici
+- **Stato**: `DONE`
+- **Target**: `v1.1`
+- **Obiettivo**: Monitorare giornalmente `robots.txt`, `sitemap.xml` e homepage inviando alert immediati in caso di modifiche critiche o `noindex`.
+- **Criteri di accettazione**:
+  - Ogni controllo salva `WatchdogSnapshot`, genera `WatchdogAlert` su anomalie e notifica i canali configurati.
+- **Task**:
+  - [x] `DONE` **T-061**: Implementare `watchdog.py` + endpoint `/api/v1/monitoring/watchdog` e job schedulato giornaliero nel worker ARQ/APScheduler
+  - [x] `DONE` **T-062**: Creare pagina UI **Monitoraggio** (`/monitoring`) con tab CWV, AI Visibility/GEO e Watchdog
 
-### F-027 — Watchdog `robots.txt` / Sitemap / Meta Critici (`IDEA`)
-- **Stato**: `IDEA`
-- **Target**: `Futuro`
-- **Obiettivo**: Eseguire un controllo leggero giornaliero che invia un alert Telegram/Email se cambia `robots.txt`, si rompe la sitemap o la homepage riceve un `noindex`.
-- **Task**: *(da dettagliare prima dell'implementazione)*
+#### F-028 — White-Label & Link Report Condivisibile
+- **Stato**: `DONE`
+- **Target**: `v1.1`
+- **Obiettivo**: Generare link pubblici protetti da token per i report settimanali e PDF brandizzati con nome, logo e colore primario.
+- **Criteri di accettazione**:
+  - I report condivisi sono accessibili senza login su `/share/report/[token]` e scaricabili in PDF brandizzato.
+- **Task**:
+  - [x] `DONE` **T-063**: Aggiungere impostazioni `branding` (`brand_name`, `brand_logo_url`, `brand_primary_color`) e aggiornare `render_report_pdf` con banner brandizzato
+  - [x] `DONE` **T-064**: Implementare `POST /api/v1/gsc/reports/{id}/share` e gli endpoint pubblici `/api/v1/public/reports/{token}` (+ `/pdf`)
+  - [x] `DONE` **T-065**: Creare pagina pubblica `/share/report/[token]` e pulsante Condividi Link in `/reports`
+  - [x] `DONE` **T-066**: Scrivere test backend `test_monitoring_and_whitelabel.py`
 
-### F-028 — White-Label & Link Report Condivisibile (`IDEA`)
-- **Stato**: `IDEA`
-- **Target**: `Futuro`
-- **Obiettivo**: Generare un link pubblico protetto da token (o PDF brandizzato con logo e colori personalizzati) da inviare direttamente al cliente ogni settimana.
-- **Task**: *(da dettagliare prima dell'implementazione)*
+---
 
-### F-029 — Integrazione Analytics (GA4 / Plausible / Umami) (`IDEA`)
-- **Stato**: `IDEA`
-- **Target**: `Futuro`
-- **Obiettivo**: Incrociare i dati organici di Google Search Console con sessioni reali e conversioni da GA4 o soluzioni self-hosted come Plausible e Umami.
-- **Task**: *(da dettagliare prima dell'implementazione)*
+### Fase 9 — Analytics Esterni & SERP Rank Tracker (v1.1)
 
-### F-030 — SERP Rank Tracker Dedicato (`IDEA`)
-- **Stato**: `IDEA`
-- **Target**: `Futuro`
-- **Obiettivo**: Monitorare periodicamente le posizioni esatte in SERP (desktop/mobile e locali) su parole chiave prioritarie, in affiancamento ai dati medi di GSC.
-- **Task**: *(da dettagliare prima dell'implementazione)*
+#### F-029 — Integrazione Analytics (GA4 / Plausible / Umami)
+- **Stato**: `DONE`
+- **Target**: `v1.1`
+- **Obiettivo**: Sincronizzare sessioni, pageview e conversioni da GA4, Plausible o Umami incrociandoli con i dati organici GSC.
+- **Criteri di accettazione**:
+  - I connettori sincronizzano le metriche su `analytics_metrics` e forniscono una vista blended con GSC.
+- **Task**:
+  - [x] `DONE` **T-067**: Implementare `analytics_ext.py` (Plausible, Umami, GA4 + blended GSC) e endpoint `/api/v1/analytics/*`
+
+#### F-030 — SERP Rank Tracker Dedicato
+- **Stato**: `DONE`
+- **Target**: `v1.1`
+- **Obiettivo**: Monitorare periodicamente le posizioni esatte in SERP (desktop/mobile/local) per keyword prioritarie tramite SearXNG, Serper o Brave.
+- **Criteri di accettazione**:
+  - Ogni check registra `SerpRankSnapshot` con posizione, URL posizionato, delta rispetto al check precedente e schedulazione giornaliera.
+- **Task**:
+  - [x] `DONE` **T-068**: Implementare `rank_tracker.py` + endpoint `/api/v1/rank-tracker/*` e job schedulato giornaliero nel worker
+  - [x] `DONE` **T-069**: Esporre i nuovi tool MCP (`get_crawl_diff`, `get_ai_visibility`, `get_watchdog_alerts`, `get_pagespeed_history`, `get_rank_tracker_summary`)
+  - [x] `DONE` **T-070**: Creare pagina UI **Analytics & SERP** (`/analytics`) con vista blended GSC/Analytics e grafico storico SERP Rank Tracker
+  - [x] `DONE` **T-071**: Aggiornare `AppShell` e `Settings` (sezione Branding/Monitoring)
+  - [x] `DONE` **T-072**: Scrivere test backend `test_analytics_and_rank.py` e aggiornare i test MCP
+  - [x] `DONE` **T-073**: Verificare suite completa (`ruff`, `pytest`, `npm run lint`, `npm run build`) e aggiornare `README.md`
+
+---
+
+## 5. Backlog — Nuove Feature Future (`v1.2+`)
+
+Questa sezione raccoglie eventuali nuove proposte successive alla `v1.1`. Prima di implementare qualsiasi voce, completarne criteri di accettazione e task `T-XXX` seguendo la Sezione 3.
+
+*(Nessuna feature in coda al momento)*
+
+---
+
+## 6. Feature Ispirate al Mercato (Completate o Promosse)
+
+Tutte le funzionalità proposte (`F-024`, `F-025`, `F-026`, `F-027`, `F-028`, `F-029`, `F-030`) sono state promosse nelle **Fasi 6–9**.
 

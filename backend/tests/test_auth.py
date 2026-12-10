@@ -17,7 +17,7 @@ async def test_login_success_and_me(client: AsyncClient) -> None:
         headers={"Authorization": f"Bearer {data['access_token']}"},
     )
     assert me_response.status_code == 200
-    assert me_response.json() == {"username": "testadmin"}
+    assert me_response.json() == {"username": "testadmin", "role": "admin"}
 
 
 async def test_login_invalid_credentials(client: AsyncClient) -> None:

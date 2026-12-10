@@ -10,10 +10,13 @@ from app.core.database import async_session_factory
 from app.models.agent import AgentRun
 from app.models.client import Client
 from app.models.gsc import GscConnection
+from app.models.monitoring import TrackedKeyword
 from app.modules.agent.pipeline import run_agent_pipeline
 from app.modules.gsc.notifications import dispatch_report_notifications
 from app.modules.gsc.reports import generate_weekly_report
 from app.modules.gsc.sync import sync_gsc_metrics
+from app.modules.monitoring.rank_tracker import check_keyword_rank
+from app.modules.monitoring.watchdog import run_watchdog_check
 from app.modules.spider.service import run_crawl_job
 
 logger = logging.getLogger(__name__)
@@ -93,6 +96,34 @@ async def run_scheduled_discovery_job() -> None:
                 logger.exception("Scheduled discovery failed for client %s", client_obj.id)
 
 
+async def run_daily_watchdog_job() -> None:
+    """Daily scheduled job checking robots.txt, sitemap.xml, and homepage status per client."""
+    async with async_session_factory() as db:
+        clients = (await db.execute(select(Client))).scalars().all()
+        for client_obj in clients:
+            for site in client_obj.sites:
+                try:
+                    await run_watchdog_check(db, client_obj.id, site.domain, notify=True)
+                except Exception:
+                    logger.exception("Watchdog check failed for client %s", client_obj.id)
+
+
+async def run_daily_rank_tracker_job() -> None:
+    """Daily scheduled job checking active SERP Rank Tracker keywords."""
+    async with async_session_factory() as db:
+        keywords = (
+            (await db.execute(select(TrackedKeyword).where(TrackedKeyword.is_active.is_(True))))
+            .scalars()
+            .all()
+        )
+        for kw in keywords:
+            try:
+                await check_keyword_rank(db, kw)
+                await db.commit()
+            except Exception:
+                logger.exception("SERP rank check failed for keyword %s", kw.id)
+
+
 async def on_startup(ctx: dict) -> None:
     scheduler = AsyncIOScheduler(timezone="UTC")
     scheduler.add_job(sync_all_gsc_job, "cron", hour=3, minute=0, id="daily_gsc_sync")
@@ -110,6 +141,20 @@ async def on_startup(ctx: dict) -> None:
         hour="*/12",
         minute=15,
         id="periodic_agent_discovery",
+    )
+    scheduler.add_job(
+        run_daily_watchdog_job,
+        "cron",
+        hour=5,
+        minute=30,
+        id="daily_watchdog_check",
+    )
+    scheduler.add_job(
+        run_daily_rank_tracker_job,
+        "cron",
+        hour=6,
+        minute=0,
+        id="daily_rank_tracker",
     )
     scheduler.start()
     ctx["scheduler"] = scheduler

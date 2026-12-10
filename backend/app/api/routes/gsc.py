@@ -1,3 +1,4 @@
+import secrets
 import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
@@ -9,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.core.security import encrypt_value, get_current_user
+from app.core.settings_store import get_decrypted_settings
 from app.models.client import Client
 from app.models.gsc import GscConnection, WeeklyReport
 from app.modules.gsc.analytics import compute_dashboard_data
@@ -30,6 +32,7 @@ from app.schemas.gsc import (
     GscSyncResponse,
     ReportGenerateRequest,
     ReportNotifyRequest,
+    ReportShareRequest,
     WeeklyReportResponse,
 )
 
@@ -40,6 +43,7 @@ router = APIRouter(
     tags=["gsc"],
     dependencies=[Depends(get_current_user)],
 )
+public_router = APIRouter(prefix="/public", tags=["public"])
 
 
 async def _get_client_or_404(client_id: uuid.UUID, db: AsyncSession) -> Client:
@@ -275,7 +279,13 @@ async def export_weekly_report(
     client_name = client_obj.name if client_obj else "SEO Client"
 
     if fmt == "pdf":
-        pdf_bytes = render_report_pdf(report, client_name=client_name)
+        settings_map = await get_decrypted_settings(db)
+        pdf_bytes = render_report_pdf(
+            report,
+            client_name=client_name,
+            brand_name=settings_map.get("brand_name") or "SEO Dashboard",
+            brand_primary_color=settings_map.get("brand_primary_color") or "#4f46e5",
+        )
         return Response(
             content=pdf_bytes,
             media_type="application/pdf",
@@ -286,6 +296,81 @@ async def export_weekly_report(
         content=report.markdown_body,
         media_type="text/markdown; charset=utf-8",
         headers={"Content-Disposition": f'attachment; filename="seo-report-{report.id}.md"'},
+    )
+
+
+@router.post("/reports/{report_id}/share", response_model=WeeklyReportResponse)
+async def share_weekly_report(
+    report_id: uuid.UUID,
+    payload: ReportShareRequest,
+    db: DbSession,
+) -> WeeklyReport:
+    report = await db.get(WeeklyReport, report_id)
+    if report is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Report not found")
+    report.share_enabled = payload.enabled
+    if payload.enabled and not report.share_token:
+        report.share_token = secrets.token_urlsafe(24)
+    await db.commit()
+    await db.refresh(report)
+    return report
+
+
+@public_router.get("/reports/{share_token}")
+async def get_public_shared_report(share_token: str, db: DbSession) -> dict:
+    report = (
+        await db.execute(
+            select(WeeklyReport).where(
+                WeeklyReport.share_token == share_token,
+                WeeklyReport.share_enabled.is_(True),
+            )
+        )
+    ).scalar_one_or_none()
+    if report is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Shared report not found or disabled",
+        )
+    client_obj = await db.get(Client, report.client_id)
+    settings_map = await get_decrypted_settings(db)
+    return {
+        "client_name": client_obj.name if client_obj else "SEO Client",
+        "branding": {
+            "brand_name": settings_map.get("brand_name") or "SEO Dashboard",
+            "brand_logo_url": settings_map.get("brand_logo_url") or "",
+            "brand_primary_color": settings_map.get("brand_primary_color") or "#4f46e5",
+        },
+        "report": WeeklyReportResponse.model_validate(report).model_dump(mode="json"),
+    }
+
+
+@public_router.get("/reports/{share_token}/pdf")
+async def download_public_shared_report_pdf(share_token: str, db: DbSession) -> Response:
+    report = (
+        await db.execute(
+            select(WeeklyReport).where(
+                WeeklyReport.share_token == share_token,
+                WeeklyReport.share_enabled.is_(True),
+            )
+        )
+    ).scalar_one_or_none()
+    if report is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Shared report not found or disabled",
+        )
+    client_obj = await db.get(Client, report.client_id)
+    settings_map = await get_decrypted_settings(db)
+    pdf_bytes = render_report_pdf(
+        report,
+        client_name=client_obj.name if client_obj else "SEO Client",
+        brand_name=settings_map.get("brand_name") or "SEO Dashboard",
+        brand_primary_color=settings_map.get("brand_primary_color") or "#4f46e5",
+    )
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="seo-report-{report.id}.pdf"'},
     )
 
 

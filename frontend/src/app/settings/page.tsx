@@ -1,13 +1,15 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { CheckCircle2, Copy, KeyRound, Power, RefreshCw, Save, Server } from "lucide-react";
-import { api, McpStatus, SettingItem } from "@/lib/api";
+import { CheckCircle2, Copy, KeyRound, Plus, Power, RefreshCw, Save, Server, Trash2, Users } from "lucide-react";
+import { api, AppUser, Client, McpStatus, SettingItem } from "@/lib/api";
 
 const CATEGORY_LABELS: Record<string, string> = {
   llm: "Provider AI & LLM",
   google_oauth: "Google Search Console (OAuth 2.0)",
   notifications: "Canali di Notifica & Report",
+  branding: "White-Label & Branding",
+  monitoring: "PageSpeed Insights & SERP API",
 };
 
 export default function SettingsPage() {
@@ -23,12 +25,34 @@ export default function SettingsPage() {
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  // RBAC Admin State
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [users, setUsers] = useState<AppUser[]>([]);
+  const [clients, setClients] = useState<Client[]>([]);
+  const [newUsername, setNewUsername] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [newEmail, setNewEmail] = useState("");
+  const [newRole, setNewRole] = useState<"admin" | "editor" | "viewer">("viewer");
+  const [userBusy, setUserBusy] = useState(false);
+
   const loadSettings = async () => {
     setLoading(true);
     try {
-      const [data, mcp] = await Promise.all([api.listSettings(), api.getMcpStatus()]);
+      const [data, mcp, me, clientList] = await Promise.all([
+        api.listSettings(),
+        api.getMcpStatus(),
+        api.getMe(),
+        api.listClients(),
+      ]);
       setItems(data.items);
       setMcpStatus(mcp);
+      setClients(clientList);
+      const admin = me.role === "admin";
+      setIsAdmin(admin);
+      if (admin) {
+        const userList = await api.listUsers();
+        setUsers(userList);
+      }
       const initial: Record<string, string> = {};
       for (const item of data.items) {
         initial[item.key] = item.value;
@@ -135,7 +159,64 @@ export default function SettingsPage() {
     }
   };
 
-  const categories = ["llm", "google_oauth", "notifications"];
+  const categories = ["llm", "google_oauth", "notifications", "branding", "monitoring"];
+
+  const handleCreateUser = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newUsername.trim() || !newPassword.trim()) return;
+    setUserBusy(true);
+    setError(null);
+    setMessage(null);
+    try {
+      await api.createUser({
+        username: newUsername.trim(),
+        email: newEmail.trim() || undefined,
+        password: newPassword,
+        role: newRole,
+      });
+      setNewUsername("");
+      setNewPassword("");
+      setNewEmail("");
+      setUsers(await api.listUsers());
+      setMessage("Utente creato con successo.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Errore creazione utente");
+    } finally {
+      setUserBusy(false);
+    }
+  };
+
+  const handleToggleClientAccess = async (
+    user: AppUser,
+    clientId: string,
+    role: "editor" | "viewer" | null
+  ) => {
+    setUserBusy(true);
+    try {
+      const remaining = user.client_access
+        .filter((a) => a.client_id !== clientId)
+        .map((a) => ({ client_id: a.client_id, role: a.role }));
+      const next = role ? [...remaining, { client_id: clientId, role }] : remaining;
+      await api.setUserClients(user.id, next);
+      setUsers(await api.listUsers());
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Errore aggiornamento permessi utente");
+    } finally {
+      setUserBusy(false);
+    }
+  };
+
+  const handleDeleteUser = async (userId: string) => {
+    setUserBusy(true);
+    try {
+      await api.deleteUser(userId);
+      setUsers(await api.listUsers());
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Errore eliminazione utente");
+    } finally {
+      setUserBusy(false);
+    }
+  };
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
@@ -347,6 +428,133 @@ export default function SettingsPage() {
               </button>
             </div>
           </form>
+
+          {isAdmin && (
+            <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+              <div className="flex items-center gap-2.5 border-b border-slate-100 pb-4">
+                <Users className="h-5 w-5 text-indigo-600" />
+                <div>
+                  <h2 className="text-base font-semibold text-slate-900">
+                    Gestione Utenti &amp; Permessi (RBAC)
+                  </h2>
+                  <p className="text-xs text-slate-500">
+                    Crea account secondari (editor / viewer) e limita l&apos;accesso per cliente.
+                  </p>
+                </div>
+              </div>
+
+              <form onSubmit={handleCreateUser} className="grid gap-3 sm:grid-cols-4">
+                <input
+                  type="text"
+                  required
+                  placeholder="Username"
+                  value={newUsername}
+                  onChange={(e) => setNewUsername(e.target.value)}
+                  className="rounded-lg border border-slate-300 px-3 py-2 text-xs"
+                />
+                <input
+                  type="email"
+                  placeholder="Email (opzionale)"
+                  value={newEmail}
+                  onChange={(e) => setNewEmail(e.target.value)}
+                  className="rounded-lg border border-slate-300 px-3 py-2 text-xs"
+                />
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  placeholder="Password (min 6 car.)"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  className="rounded-lg border border-slate-300 px-3 py-2 text-xs"
+                />
+                <div className="flex gap-2">
+                  <select
+                    value={newRole}
+                    onChange={(e) =>
+                      setNewRole(e.target.value as "admin" | "editor" | "viewer")
+                    }
+                    className="flex-1 rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs"
+                  >
+                    <option value="viewer">Viewer</option>
+                    <option value="editor">Editor</option>
+                    <option value="admin">Admin</option>
+                  </select>
+                  <button
+                    type="submit"
+                    disabled={userBusy}
+                    className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    Crea
+                  </button>
+                </div>
+              </form>
+
+              {users.length > 0 && (
+                <div className="space-y-3 pt-2">
+                  {users.map((u) => (
+                    <div
+                      key={u.id}
+                      className="space-y-2 rounded-lg border border-slate-200 bg-slate-50/50 p-3.5"
+                    >
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <span className="text-sm font-semibold text-slate-900">
+                            {u.username}
+                          </span>
+                          <span className="ml-2 rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold uppercase text-indigo-700">
+                            {u.role}
+                          </span>
+                          {u.email && (
+                            <span className="ml-2 text-xs text-slate-500">{u.email}</span>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          disabled={userBusy}
+                          onClick={() => handleDeleteUser(u.id)}
+                          className="text-slate-400 hover:text-rose-600"
+                          aria-label="Elimina utente"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                      {u.role !== "admin" && clients.length > 0 && (
+                        <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
+                          <span className="text-slate-500">Clienti assegnati:</span>
+                          {clients.map((cl) => {
+                            const entry = u.client_access.find((a) => a.client_id === cl.id);
+                            return (
+                              <div
+                                key={cl.id}
+                                className="inline-flex items-center gap-1 rounded border border-slate-200 bg-white px-2 py-1"
+                              >
+                                <span className="font-medium text-slate-700">{cl.name}</span>
+                                <select
+                                  value={entry?.role ?? ""}
+                                  disabled={userBusy}
+                                  onChange={(e) => {
+                                    const val = e.target.value as "editor" | "viewer" | "";
+                                    handleToggleClientAccess(u, cl.id, val || null);
+                                  }}
+                                  className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[11px]"
+                                >
+                                  <option value="">Nessuno</option>
+                                  <option value="viewer">Viewer</option>
+                                  <option value="editor">Editor</option>
+                                </select>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+          )}
         </>
       )}
     </div>

@@ -165,6 +165,61 @@ SETTING_DEFINITIONS: tuple[SettingDefinition, ...] = (
         description="Chiave segreta per autenticare i client MCP esterni",
         is_secret=True,
     ),
+    # White-Label Branding
+    SettingDefinition(
+        key="brand_name",
+        category="branding",
+        label="Nome Brand / Agenzia",
+        description="Nome visualizzato nei report condivisi e nei PDF white-label",
+        is_secret=False,
+        default="SEO Dashboard",
+    ),
+    SettingDefinition(
+        key="brand_logo_url",
+        category="branding",
+        label="Logo URL White-Label",
+        description="URL pubblico del logo aziendale per i report condivisibili",
+        is_secret=False,
+    ),
+    SettingDefinition(
+        key="brand_primary_color",
+        category="branding",
+        label="Colore Primario (#HEX)",
+        description="Colore accento esadecimale per intestazioni report (es. #4f46e5)",
+        is_secret=False,
+        default="#4f46e5",
+    ),
+    # Monitoring & SERP APIs
+    SettingDefinition(
+        key="pagespeed_api_key",
+        category="monitoring",
+        label="Google PageSpeed Insights API Key",
+        description="Chiave API opzionale per limiti estesi su PageSpeed Insights v5",
+        is_secret=True,
+    ),
+    SettingDefinition(
+        key="serp_api_provider",
+        category="monitoring",
+        label="Provider SERP Rank Tracker",
+        description="Provider per controlli posizioni SERP (searxng, serper, brave)",
+        is_secret=False,
+        default="searxng",
+    ),
+    SettingDefinition(
+        key="serp_api_key",
+        category="monitoring",
+        label="SERP API Key (Serper / Brave)",
+        description="Chiave API per Serper.dev o Brave Search",
+        is_secret=True,
+    ),
+    SettingDefinition(
+        key="serp_searxng_url",
+        category="monitoring",
+        label="SearXNG Search Endpoint",
+        description="URL ricerca JSON SearXNG self-hosted",
+        is_secret=False,
+        default="http://localhost:8080/search",
+    ),
 )
 
 DEFINITION_MAP: dict[str, SettingDefinition] = {d.key: d for d in SETTING_DEFINITIONS}

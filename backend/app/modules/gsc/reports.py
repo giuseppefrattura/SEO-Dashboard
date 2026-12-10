@@ -15,6 +15,7 @@ from app.modules.gsc.analytics import (
     load_client_metrics,
 )
 from app.modules.llm.client import LLMClient, LLMConfigurationError
+from app.modules.monitoring.pagespeed import get_latest_pagespeed_summary
 
 
 def _pdf_safe(text: str) -> str:
@@ -107,6 +108,23 @@ def _build_markdown(
             ]
         )
 
+    cwv = summary_data.get("cwv")
+    if cwv:
+        lines.extend(
+            [
+                "",
+                "## Core Web Vitals (Ultimo Snapshot)",
+                (
+                    f"- **Performance**: {cwv['performance_score']}/100 | "
+                    f"**SEO**: {cwv['seo_score']}/100"
+                ),
+                (
+                    f"- **LCP**: {cwv['lcp_ms']} ms | "
+                    f"**INP**: {cwv['inp_ms']} ms | **CLS**: {cwv['cls']}"
+                ),
+            ]
+        )
+
     lines.extend(["", "## Problemi Rilevati"])
     if problems:
         for p in problems[:10]:
@@ -153,7 +171,8 @@ async def generate_weekly_report(
 
     wow = _compute_kpi_block(cur_rows, prev_rows)
     yoy = _compute_kpi_block(cur_rows, yoy_rows) if yoy_rows else None
-    summary_data = {"wow": wow, "yoy": yoy}
+    cwv = await get_latest_pagespeed_summary(db, client_obj.id)
+    summary_data = {"wow": wow, "yoy": yoy, "cwv": cwv}
 
     opportunities = detect_opportunities(cur_rows, min_impressions=20)
     problems = detect_problems(cur_rows, prev_rows)
@@ -218,8 +237,23 @@ async def generate_weekly_report(
     return report
 
 
-def render_report_pdf(report: WeeklyReport, client_name: str = "SEO Client") -> bytes:
-    """Render a WeeklyReport into a clean PDF document using fpdf2."""
+def _hex_to_rgb(hex_color: str) -> tuple[int, int, int]:
+    cleaned = (hex_color or "").strip().lstrip("#")
+    if len(cleaned) == 6:
+        try:
+            return (int(cleaned[0:2], 16), int(cleaned[2:4], 16), int(cleaned[4:6], 16))
+        except ValueError:
+            pass
+    return (79, 70, 229)
+
+
+def render_report_pdf(
+    report: WeeklyReport,
+    client_name: str = "SEO Client",
+    brand_name: str = "SEO Dashboard",
+    brand_primary_color: str = "#4f46e5",
+) -> bytes:
+    """Render a WeeklyReport into a white-labeled PDF document using fpdf2."""
     pdf = FPDF()
     pdf.set_auto_page_break(auto=True, margin=15)
     pdf.add_page()
@@ -234,14 +268,20 @@ def render_report_pdf(report: WeeklyReport, client_name: str = "SEO Client") -> 
         pdf.set_x(pdf.l_margin)
         pdf.multi_cell(pdf.epw, height, _pdf_safe(text), new_x="LMARGIN", new_y="NEXT")
 
-    pdf.set_font("Helvetica", "B", 16)
+    r, g, b = _hex_to_rgb(brand_primary_color)
+    pdf.set_fill_color(r, g, b)
+    pdf.set_text_color(255, 255, 255)
+    pdf.set_font("Helvetica", "B", 14)
     pdf.cell(
         pdf.epw,
-        10,
-        _pdf_safe(f"Report Settimanale SEO - {client_name}"),
+        11,
+        _pdf_safe(f"  {brand_name} | Report Settimanale - {client_name}"),
+        fill=True,
         new_x="LMARGIN",
         new_y="NEXT",
     )
+    pdf.set_text_color(15, 23, 42)
+    pdf.ln(2)
 
     pdf.set_font("Helvetica", "", 10)
     pdf.cell(
@@ -273,7 +313,10 @@ def render_report_pdf(report: WeeklyReport, client_name: str = "SEO Client") -> 
     write_heading("Problemi Rilevati")
     if report.problems:
         for prob in report.problems[:10]:
-            write_para(f"* [{prob['severity'].upper()}] {prob['entity']}: {prob['message']}")
+            sev = str(prob.get("severity", "warning")).upper()
+            entity = prob.get("entity") or prob.get("type") or "-"
+            msg = prob.get("message", "")
+            write_para(f"* [{sev}] {entity}: {msg}")
     else:
         write_para("Nessun problema rilevato.")
     pdf.ln(3)
@@ -281,10 +324,11 @@ def render_report_pdf(report: WeeklyReport, client_name: str = "SEO Client") -> 
     write_heading("Opportunita")
     if report.opportunities:
         for opp in report.opportunities[:10]:
-            write_para(
-                f"* {opp['query']} (pos {opp['position']:.1f}, {opp['impressions']} impr): "
-                f"{opp['recommendation']}"
-            )
+            query = opp.get("query", "-")
+            pos = float(opp.get("position", 0.0) or 0.0)
+            impr = opp.get("impressions", 0)
+            rec = opp.get("recommendation") or opp.get("message") or ""
+            write_para(f"* {query} (pos {pos:.1f}, {impr} impr): {rec}")
     else:
         write_para("Nessuna opportunita rilevata.")
     pdf.ln(3)

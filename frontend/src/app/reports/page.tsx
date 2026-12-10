@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Download, FileText, Plus, Send, Trash2 } from "lucide-react";
+import { Copy, Download, ExternalLink, FileText, Plus, Send, Share2, Trash2 } from "lucide-react";
 import { api, WeeklyReport } from "@/lib/api";
 import { useClients } from "@/components/ClientContext";
 
@@ -92,6 +92,28 @@ export default function ReportsPage() {
       setSending(false);
     }
   };
+
+  const handleToggleShare = async () => {
+    if (!selected) return;
+    setError(null);
+    setMessage(null);
+    try {
+      const res = await api.toggleReportShare(selected.id, !selected.share_enabled);
+      await loadReports();
+      setMessage(
+        res.share_enabled
+          ? "Link pubblico white-label attivato."
+          : "Condivisione pubblica disattivata."
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Errore aggiornamento condivisione");
+    }
+  };
+
+  const shareUrl =
+    selected?.share_enabled && selected?.share_token && typeof window !== "undefined"
+      ? `${window.location.origin}/share/report/${selected.share_token}`
+      : null;
 
   if (!activeClient) {
     return (
@@ -214,7 +236,19 @@ export default function ReportsPage() {
                       Confronto con {selected.previous_start} → {selected.previous_end}
                     </p>
                   </div>
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={handleToggleShare}
+                      className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium ${
+                        selected.share_enabled
+                          ? "border-indigo-300 bg-indigo-50 text-indigo-700"
+                          : "border-slate-200 text-slate-700 hover:bg-slate-50"
+                      }`}
+                    >
+                      <Share2 className="h-3.5 w-3.5" />
+                      {selected.share_enabled ? "Disattiva Link" : "Condividi Link"}
+                    </button>
                     <button
                       type="button"
                       onClick={() => api.downloadReportExport(selected.id, "md")}
@@ -233,6 +267,34 @@ export default function ReportsPage() {
                     </button>
                   </div>
                 </div>
+
+                {shareUrl && (
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-indigo-200 bg-indigo-50/70 px-3 py-2 text-xs text-indigo-900">
+                    <span className="truncate font-mono">{shareUrl}</span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          navigator.clipboard?.writeText(shareUrl);
+                          setMessage("Link pubblico copiato negli appunti.");
+                        }}
+                        className="inline-flex items-center gap-1 rounded bg-white px-2.5 py-1 font-semibold text-indigo-700 shadow-sm hover:bg-indigo-100"
+                      >
+                        <Copy className="h-3 w-3" />
+                        Copia
+                      </button>
+                      <a
+                        href={shareUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 rounded bg-indigo-600 px-2.5 py-1 font-semibold text-white hover:bg-indigo-700"
+                      >
+                        <ExternalLink className="h-3 w-3" />
+                        Apri
+                      </a>
+                    </div>
+                  </div>
+                )}
 
                 {cur && deltas && (
                   <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">

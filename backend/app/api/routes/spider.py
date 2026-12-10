@@ -34,6 +34,7 @@ from app.models.crawl import (
     DuplicateCluster,
     KeywordGapAnalysis,
 )
+from app.modules.spider.diff import compute_crawl_diff
 from app.modules.spider.parser import normalize_url
 from app.modules.spider.service import run_crawl_job, run_keyword_gap
 from app.schemas.spider import (
@@ -346,6 +347,17 @@ async def list_duplicate_clusters(
         .all()
     )
     return list(rows)
+
+
+@router.get("/crawls/{crawl_id}/diff")
+async def get_crawl_diff(
+    crawl_id: uuid.UUID,
+    db: DbSession,
+    _: Annotated[str, Depends(get_current_user)],
+    baseline_crawl_id: Annotated[uuid.UUID | None, Query()] = None,
+) -> dict:
+    await _get_crawl_or_404(crawl_id, db)
+    return await compute_crawl_diff(db, crawl_id, baseline_crawl_id=baseline_crawl_id)
 
 
 @router.post("/crawls/{crawl_id}/keyword-gap", response_model=KeywordGapResponse)

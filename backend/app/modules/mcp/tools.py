@@ -1,6 +1,6 @@
 import uuid
 
-from sqlalchemy import select
+from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.agent import ContentCard
@@ -12,7 +12,10 @@ from app.models.crawl import (
     KeywordGapAnalysis,
 )
 from app.models.gsc import WeeklyReport
+from app.models.monitoring import AiVisibilityAudit, PageSpeedSnapshot, WatchdogAlert
 from app.modules.gsc.analytics import compute_dashboard_data
+from app.modules.monitoring.rank_tracker import get_rank_tracker_summary
+from app.modules.spider.diff import compute_crawl_diff
 
 
 class MCPToolError(ValueError):
@@ -165,6 +168,85 @@ MCP_TOOLS: list[dict] = [
                 },
                 "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 20},
             },
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "get_crawl_diff",
+        "description": (
+            "Confronta un crawl SEO Spider con una baseline precedente "
+            "(nuovi/rimossi URL e variazione issue)."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "crawl_id": {"type": "string", "description": "UUID della scansione corrente"},
+                "baseline_crawl_id": {
+                    "type": "string",
+                    "description": "UUID crawl baseline (opzionale)",
+                },
+            },
+            "required": ["crawl_id"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "get_ai_visibility",
+        "description": (
+            "Restituisce gli audit AI Visibility / GEO (regole bot AI, llms.txt, geo_score)."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "client_id": {"type": "string", "description": "UUID del cliente"},
+                "limit": {"type": "integer", "minimum": 1, "maximum": 20, "default": 5},
+            },
+            "required": ["client_id"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "get_watchdog_alerts",
+        "description": (
+            "Restituisce gli alert attivi o recenti del Watchdog SEO "
+            "(robots.txt, sitemap, noindex, downtime)."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "client_id": {"type": "string", "description": "UUID del cliente"},
+                "only_unacknowledged": {"type": "boolean", "default": False},
+            },
+            "required": ["client_id"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "get_pagespeed_history",
+        "description": (
+            "Restituisce lo storico Core Web Vitals & PageSpeed Insights per un cliente."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "client_id": {"type": "string", "description": "UUID del cliente"},
+                "limit": {"type": "integer", "minimum": 1, "maximum": 50, "default": 10},
+            },
+            "required": ["client_id"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "get_rank_tracker_summary",
+        "description": (
+            "Restituisce le posizioni SERP aggiornate e i delta per le keyword tracciate."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "client_id": {"type": "string", "description": "UUID del cliente"},
+            },
+            "required": ["client_id"],
             "additionalProperties": False,
         },
     },
@@ -379,6 +461,122 @@ async def call_mcp_tool(db: AsyncSession, name: str, arguments: dict | None = No
                 }
                 for card in cards
             ]
+        }
+
+    if name == "get_crawl_diff":
+        crawl_id = _parse_uuid(args.get("crawl_id"), "crawl_id")
+        baseline_raw = args.get("baseline_crawl_id")
+        baseline_id = _parse_uuid(baseline_raw, "baseline_crawl_id") if baseline_raw else None
+        return await compute_crawl_diff(db, crawl_id, baseline_crawl_id=baseline_id)
+
+    if name == "get_ai_visibility":
+        client_id = _parse_uuid(args.get("client_id"), "client_id")
+        limit = min(20, max(1, int(args.get("limit", 5))))
+        audits = (
+            (
+                await db.execute(
+                    select(AiVisibilityAudit)
+                    .where(AiVisibilityAudit.client_id == client_id)
+                    .order_by(desc(AiVisibilityAudit.checked_at))
+                    .limit(limit)
+                )
+            )
+            .scalars()
+            .all()
+        )
+        return {
+            "client_id": str(client_id),
+            "audits": [
+                {
+                    "id": str(a.id),
+                    "domain": a.domain,
+                    "geo_score": a.geo_score,
+                    "robots_found": a.robots_found,
+                    "ai_bot_rules": a.ai_bot_rules,
+                    "llms_txt_found": a.llms_txt_found,
+                    "llms_txt_valid": a.llms_txt_valid,
+                    "recommendations": a.recommendations,
+                    "checked_at": a.checked_at.isoformat(),
+                }
+                for a in audits
+            ],
+        }
+
+    if name == "get_watchdog_alerts":
+        client_id = _parse_uuid(args.get("client_id"), "client_id")
+        stmt = select(WatchdogAlert).where(WatchdogAlert.client_id == client_id)
+        if args.get("only_unacknowledged"):
+            stmt = stmt.where(WatchdogAlert.acknowledged.is_(False))
+        alerts = (
+            (await db.execute(stmt.order_by(desc(WatchdogAlert.created_at)).limit(50)))
+            .scalars()
+            .all()
+        )
+        return {
+            "client_id": str(client_id),
+            "alerts": [
+                {
+                    "id": str(a.id),
+                    "alert_type": a.alert_type,
+                    "severity": a.severity,
+                    "message": a.message,
+                    "acknowledged": a.acknowledged,
+                    "created_at": a.created_at.isoformat(),
+                }
+                for a in alerts
+            ],
+        }
+
+    if name == "get_pagespeed_history":
+        client_id = _parse_uuid(args.get("client_id"), "client_id")
+        limit = min(50, max(1, int(args.get("limit", 10))))
+        snaps = (
+            (
+                await db.execute(
+                    select(PageSpeedSnapshot)
+                    .where(PageSpeedSnapshot.client_id == client_id)
+                    .order_by(desc(PageSpeedSnapshot.checked_at))
+                    .limit(limit)
+                )
+            )
+            .scalars()
+            .all()
+        )
+        return {
+            "client_id": str(client_id),
+            "snapshots": [
+                {
+                    "id": str(s.id),
+                    "url": s.url,
+                    "strategy": s.strategy,
+                    "performance_score": s.performance_score,
+                    "seo_score": s.seo_score,
+                    "lcp_ms": s.lcp_ms,
+                    "inp_ms": s.inp_ms,
+                    "cls": s.cls,
+                    "checked_at": s.checked_at.isoformat(),
+                }
+                for s in snaps
+            ],
+        }
+
+    if name == "get_rank_tracker_summary":
+        client_id = _parse_uuid(args.get("client_id"), "client_id")
+        summary = await get_rank_tracker_summary(db, client_id)
+        return {
+            "client_id": str(client_id),
+            "keywords": [
+                {
+                    "keyword_id": str(item["keyword_id"]),
+                    "keyword": item["keyword"],
+                    "target_domain": item["target_domain"],
+                    "latest_position": item["latest_position"],
+                    "previous_position": item["previous_position"],
+                    "delta": item["delta"],
+                    "matched_url": item["matched_url"],
+                }
+                for item in summary
+            ],
         }
 
     raise MCPToolError(f"Unknown MCP tool: {name}")

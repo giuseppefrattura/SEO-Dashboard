@@ -14,10 +14,24 @@ from app.models.crawl import (
     KeywordGapAnalysis,
 )
 from app.models.gsc import GscConnection, GscMetric, WeeklyReport
+from app.models.monitoring import (
+    AiVisibilityAudit,
+    AnalyticsConnection,
+    AnalyticsMetric,
+    PageSpeedSnapshot,
+    SerpRankSnapshot,
+    TrackedKeyword,
+    WatchdogAlert,
+    WatchdogSnapshot,
+)
 from app.models.setting import AppSetting
+from app.models.user import User, UserClientAccess
 
 __all__ = [
     "AgentRun",
+    "AiVisibilityAudit",
+    "AnalyticsConnection",
+    "AnalyticsMetric",
     "AppSetting",
     "CardTemplate",
     "Client",
@@ -31,7 +45,14 @@ __all__ = [
     "GscConnection",
     "GscMetric",
     "KeywordGapAnalysis",
+    "PageSpeedSnapshot",
     "PublishConnector",
+    "SerpRankSnapshot",
     "Site",
+    "TrackedKeyword",
+    "User",
+    "UserClientAccess",
+    "WatchdogAlert",
+    "WatchdogSnapshot",
     "WeeklyReport",
 ]

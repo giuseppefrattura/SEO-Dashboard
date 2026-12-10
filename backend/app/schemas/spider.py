@@ -11,6 +11,8 @@ class CrawlConfigPayload(BaseModel):
     respect_robots: bool = True
     use_sitemap: bool = True
     similarity_threshold: float = Field(default=0.85, ge=0.5, le=0.99)
+    render_js: bool = False
+    js_wait_ms: int = Field(default=1500, ge=0, le=10000)
 
 
 class CrawlCreateRequest(BaseModel):
@@ -61,6 +63,7 @@ class CrawledPageResponse(BaseModel):
     meta_robots: str | None
     is_noindex: bool
     is_nofollow: bool
+    rendered_with_js: bool = False
     headings: dict
     h1_count: int
     word_count: int

@@ -95,6 +95,7 @@ class CrawledPage(Base):
     meta_robots: Mapped[str | None] = mapped_column(String(255), nullable=True)
     is_noindex: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, index=True)
     is_nofollow: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    rendered_with_js: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
 
     headings: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
     h1_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)

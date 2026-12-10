@@ -56,6 +56,10 @@ class ReportNotifyRequest(BaseModel):
     email_to: str | None = None
 
 
+class ReportShareRequest(BaseModel):
+    enabled: bool = True
+
+
 class WeeklyReportResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -72,4 +76,6 @@ class WeeklyReportResponse(BaseModel):
     action_items: list
     markdown_body: str
     sent_channels: list
+    share_token: str | None = None
+    share_enabled: bool = False
     created_at: datetime

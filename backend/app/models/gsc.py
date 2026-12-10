@@ -110,6 +110,10 @@ class WeeklyReport(Base):
     action_items: Mapped[list] = mapped_column(JSON, nullable=False, default=list)
     markdown_body: Mapped[str] = mapped_column(Text, nullable=False, default="")
     sent_channels: Mapped[list] = mapped_column(JSON, nullable=False, default=list)
+    share_token: Mapped[str | None] = mapped_column(
+        String(128), nullable=True, unique=True, index=True
+    )
+    share_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, nullable=False
     )

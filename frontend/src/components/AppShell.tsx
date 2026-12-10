@@ -4,6 +4,8 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  Activity,
+  BarChart3,
   Bot,
   Bug,
   FileBarChart2,
@@ -22,6 +24,8 @@ const NAV_ITEMS = [
   { href: "/clients", label: "Clienti & Siti", icon: Users },
   { href: "/spider", label: "SEO Spider", icon: Bug },
   { href: "/gsc", label: "Search Console", icon: LineChart },
+  { href: "/monitoring", label: "Monitoraggio", icon: Activity },
+  { href: "/analytics", label: "Analytics & SERP", icon: BarChart3 },
   { href: "/reports", label: "Report Settimanali", icon: FileBarChart2 },
   { href: "/agent", label: "Agente Schede", icon: Bot },
   { href: "/settings", label: "Impostazioni", icon: Settings },
@@ -34,10 +38,10 @@ function ShellInner({ children }: { children: React.ReactNode }) {
   const [username, setUsername] = useState<string | null>(null);
   const [checkingAuth, setCheckingAuth] = useState(true);
 
-  const isLoginPage = pathname.startsWith("/login");
+  const isPublicPage = pathname.startsWith("/login") || pathname.startsWith("/share");
 
   useEffect(() => {
-    if (isLoginPage) {
+    if (isPublicPage) {
       setCheckingAuth(false);
       return;
     }
@@ -57,9 +61,9 @@ function ShellInner({ children }: { children: React.ReactNode }) {
         router.replace("/login");
       })
       .finally(() => setCheckingAuth(false));
-  }, [isLoginPage, router]);
+  }, [isPublicPage, router]);
 
-  if (isLoginPage) {
+  if (isPublicPage) {
     return <>{children}</>;
   }
 
@@ -85,7 +89,7 @@ function ShellInner({ children }: { children: React.ReactNode }) {
           </div>
           <div>
             <p className="text-sm font-semibold leading-tight text-slate-900">SEO Dashboard</p>
-            <p className="text-xs text-slate-500">Homelab v1.0</p>
+            <p className="text-xs text-slate-500">Homelab v1.1</p>
           </div>
         </div>
 

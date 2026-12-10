@@ -14,3 +14,4 @@ class TokenResponse(BaseModel):
 
 class UserResponse(BaseModel):
     username: str
+    role: str = "admin"

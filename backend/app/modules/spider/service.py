@@ -54,6 +54,7 @@ def _raw_to_dict(raw: RawCrawledPage) -> dict:
         "meta_robots": parsed.meta_robots,
         "is_noindex": parsed.is_noindex,
         "is_nofollow": parsed.is_nofollow,
+        "rendered_with_js": raw.rendered_with_js,
         "headings": parsed.headings,
         "h1_count": parsed.h1_count,
         "word_count": parsed.word_count,
@@ -85,6 +86,7 @@ async def run_crawl_job(
     session_factory: async_sessionmaker[AsyncSession] | None = None,
     redis_url: str | None = None,
     transport: httpx.AsyncBaseTransport | None = None,
+    js_renderer=None,
 ) -> None:
     """Execute a full SEO spider crawl, persist pages/duplicates/issues, and emit progress."""
     factory = session_factory or async_session_factory
@@ -132,8 +134,15 @@ async def run_crawl_job(
                 respect_robots=bool(cfg_dict.get("respect_robots", True)),
                 use_sitemap=bool(cfg_dict.get("use_sitemap", True)),
                 similarity_threshold=float(cfg_dict.get("similarity_threshold", 0.85)),
+                render_js=bool(cfg_dict.get("render_js", False)),
+                js_wait_ms=int(cfg_dict.get("js_wait_ms", 1500)),
             )
-            spider = AsyncSpider(job.start_url, config=config, transport=transport)
+            spider = AsyncSpider(
+                job.start_url,
+                config=config,
+                transport=transport,
+                js_renderer=js_renderer,
+            )
 
             async def on_progress(crawled: int, discovered: int, current_url: str) -> None:
                 job.urls_crawled = crawled

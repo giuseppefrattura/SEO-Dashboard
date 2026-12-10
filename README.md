@@ -2,9 +2,11 @@
 
 Piattaforma self-hosted dockerizzata per **Homelab**, pensata per consulenti SEO e gestione multi-cliente. Unisce in un'unica webapp:
 
-1. **SEO Spider**: crawler asincrono per audit tecnici, rilevamento contenuti duplicati/quasi-duplicati e analisi Keyword Gap contro competitor o CSV.
-2. **Google Search Console & Report Settimanali**: storicizzazione su PostgreSQL, viste Opportunità/Problemi, grafici trend, report settimanali con sintesi AI, export Markdown/PDF e invio automatico (Email, Telegram, Webhook).
-3. **Agente Autonomo di Discovery & Schede**: monitoraggio fonti (RSS, sitemap, ricerche web, segnali da Spider/GSC), generazione schede tramite LLM (Ollama locale o provider cloud) con coda editoriale e pubblicazione diretta (WordPress, Webhook, Markdown/Git).
+1. **SEO Spider Avanzato**: crawler asincrono per audit tecnici, rendering JS opzionale (Playwright), rilevamento contenuti duplicati/quasi-duplicati, **Crawl Diff** tra scansioni e analisi Keyword Gap contro competitor o CSV.
+2. **Google Search Console, CWV & Report White-Label**: storicizzazione su PostgreSQL, viste Opportunità/Problemi, Core Web Vitals (PageSpeed Insights), report settimanali con sintesi AI, export Markdown/PDF brandizzati e link pubblici condivisibili (`/share/report/[token]`).
+3. **Monitoraggio Tecnico, AI Visibility & Watchdog**: audit `robots.txt` per bot AI (`GPTBot`, `ClaudeBot`, `PerplexityBot`, `Google-Extended`), validazione `llms.txt` / GEO score e Watchdog giornaliero con alert immediati.
+4. **Analytics Esterni & SERP Rank Tracker**: integrazione **GA4 / Plausible / Umami** in vista blended con GSC e monitoraggio storico keyword via **SearXNG / Serper / Brave**.
+5. **Agente Autonomo & Multi-Utente RBAC**: discovery fonti (RSS, sitemap, web, Spider/GSC), generazione schede LLM (Ollama o cloud), coda editoriale con pubblicazione diretta e gestione multi-utente (`admin`, `editor`, `viewer`) per cliente.
 
 ---
 
@@ -81,7 +83,7 @@ SEO Dashboard include un server **Model Context Protocol (MCP)** opzionale (`/ap
   }
 }
 ```
-Espone 11 tool read-only su Clienti, SEO Spider (`list_crawls`, `get_crawl_summary`, `get_crawl_issues`, `get_duplicate_clusters`, `get_keyword_gap`), Search Console (`get_gsc_dashboard`, `get_gsc_opportunities`, `get_gsc_problems`), Report (`list_weekly_reports`) e Schede (`list_content_cards`).
+Espone 16 tool read-only su Clienti, SEO Spider (`list_crawls`, `get_crawl_summary`, `get_crawl_issues`, `get_duplicate_clusters`, `get_keyword_gap`, `get_crawl_diff`), Search Console (`get_gsc_dashboard`, `get_gsc_opportunities`, `get_gsc_problems`), Report (`list_weekly_reports`), Schede (`list_content_cards`), Monitoraggio (`get_pagespeed_history`, `get_ai_visibility`, `get_watchdog_alerts`) e Rank Tracker (`get_rank_tracker_summary`).
 
 ---
 
@@ -104,6 +106,8 @@ Espone 11 tool read-only su Clienti, SEO Spider (`list_crawls`, `get_crawl_summa
 cd backend
 python3 -m venv .venv
 .venv/bin/pip install -e ".[dev]"
+# Opzionale per rendering JS/SPA nello Spider:
+# .venv/bin/pip install -e ".[js]" && .venv/bin/playwright install chromium
 .venv/bin/ruff check .
 .venv/bin/pytest -v
 ```

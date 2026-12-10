@@ -49,6 +49,8 @@ export interface CrawlConfig {
   respect_robots: boolean;
   use_sitemap: boolean;
   similarity_threshold: number;
+  render_js?: boolean;
+  js_wait_ms?: number;
 }
 
 export interface CrawlJob {
@@ -100,7 +102,30 @@ export interface CrawledPage {
   images_missing_alt: number;
   json_ld_types: string[];
   top_keywords: { keyword: string; score: number }[];
+  rendered_with_js?: boolean;
   crawled_at: string;
+}
+
+export interface CrawlDiffResponse {
+  crawl_id: string;
+  baseline_crawl_id: string | null;
+  has_baseline: boolean;
+  summary: {
+    new_urls: number;
+    removed_urls: number;
+    new_4xx_5xx: number;
+    fixed_4xx_5xx: number;
+    changed_titles: number;
+    changed_canonicals: number;
+    newly_noindexed: number;
+  };
+  new_urls: string[];
+  removed_urls: string[];
+  new_4xx_5xx: { url: string; previous_status: number | null; current_status: number }[];
+  fixed_4xx_5xx: { url: string; previous_status: number; current_status: number }[];
+  changed_titles: { url: string; previous: string | null; current: string | null }[];
+  changed_canonicals: { url: string; previous: string | null; current: string | null }[];
+  newly_noindexed: string[];
 }
 
 export interface CrawlIssue {
@@ -243,6 +268,36 @@ export interface WeeklyReport {
   action_items: string[];
   markdown_body: string;
   sent_channels: string[];
+  share_token?: string | null;
+  share_enabled?: boolean;
+  created_at: string;
+}
+
+export interface PublicSharedReport {
+  id: string;
+  client_name: string;
+  period_start: string;
+  period_end: string;
+  summary_data: {
+    wow?: GscKpiBlock;
+    yoy?: GscKpiBlock | null;
+    cwv?: {
+      performance_score: number;
+      seo_score: number;
+      lcp_ms: number;
+      inp_ms: number;
+      cls: number;
+    } | null;
+  };
+  opportunities: GscOpportunity[];
+  problems: GscProblem[];
+  ai_executive_summary: string;
+  action_items: string[];
+  branding: {
+    brand_name: string;
+    brand_logo_url: string;
+    brand_primary_color: string;
+  };
   created_at: string;
 }
 
@@ -337,6 +392,137 @@ export interface McpStatus {
   tools: { name: string; description: string }[];
 }
 
+export interface ClientAccessEntry {
+  id?: string;
+  client_id: string;
+  role: "editor" | "viewer";
+}
+
+export interface AppUser {
+  id: string;
+  username: string;
+  email: string | null;
+  role: "admin" | "editor" | "viewer";
+  is_active: boolean;
+  created_at: string;
+  client_access: ClientAccessEntry[];
+}
+
+export interface PageSpeedSnapshot {
+  id: string;
+  client_id: string;
+  url: string;
+  strategy: "mobile" | "desktop";
+  performance_score: number;
+  seo_score: number;
+  accessibility_score: number;
+  lcp_ms: number;
+  inp_ms: number;
+  cls: number;
+  fcp_ms: number;
+  ttfb_ms: number;
+  checked_at: string;
+}
+
+export interface AiVisibilityAudit {
+  id: string;
+  client_id: string;
+  domain: string;
+  robots_found: boolean;
+  ai_bot_rules: Record<string, string>;
+  llms_txt_found: boolean;
+  llms_txt_valid: boolean;
+  llms_txt_excerpt: string;
+  citation_checks: { query: string; cited: boolean; mentioned_brands: string[]; skipped?: boolean }[];
+  geo_score: number;
+  recommendations: string[];
+  checked_at: string;
+}
+
+export interface WatchdogSnapshot {
+  id: string;
+  client_id: string;
+  domain: string;
+  robots_hash: string;
+  robots_status: number;
+  sitemap_status: number;
+  sitemap_url_count: number;
+  home_status: number;
+  home_title: string;
+  home_noindex: boolean;
+  checked_at: string;
+}
+
+export interface WatchdogAlert {
+  id: string;
+  client_id: string;
+  domain: string;
+  alert_type: string;
+  severity: string;
+  message: string;
+  details: Record<string, unknown>;
+  acknowledged: boolean;
+  created_at: string;
+}
+
+export interface AnalyticsConnection {
+  id: string;
+  client_id: string;
+  provider: "ga4" | "plausible" | "umami";
+  site_identifier: string;
+  base_url: string;
+  is_active: boolean;
+  last_synced_at: string | null;
+  created_at: string;
+}
+
+export interface BlendedAnalyticsResponse {
+  days: number;
+  summary: {
+    total_clicks: number;
+    total_impressions: number;
+    total_sessions: number;
+    total_pageviews: number;
+    total_conversions: number;
+  };
+  pages: {
+    page: string;
+    clicks: number;
+    impressions: number;
+    avg_position: number;
+    sessions: number;
+    pageviews: number;
+    conversions: number;
+    bounce_rate: number;
+  }[];
+}
+
+export interface TrackedKeywordSummary {
+  keyword_id: string;
+  keyword: string;
+  target_domain: string;
+  device: string;
+  location: string;
+  is_active: boolean;
+  latest_position: number | null;
+  previous_position: number | null;
+  delta: number | null;
+  matched_url: string | null;
+  serp_features: string[];
+  checked_at: string | null;
+}
+
+export interface SerpRankSnapshot {
+  id: string;
+  keyword_id: string;
+  client_id: string;
+  position: number | null;
+  matched_url: string | null;
+  serp_features: string[];
+  top_results: { position: number; title: string; url: string }[];
+  checked_at: string;
+}
+
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 const TOKEN_KEY = "seo_dashboard_token";
 
@@ -406,7 +592,35 @@ export const api = {
     setStoredToken(data.access_token);
     return data;
   },
-  getMe: () => request<{ username: string }>("/api/v1/auth/me"),
+  getMe: () => request<{ username: string; role: string }>("/api/v1/auth/me"),
+
+  // --- Users & RBAC ---
+  listUsers: () => request<AppUser[]>("/api/v1/users"),
+  createUser: (payload: {
+    username: string;
+    email?: string;
+    password: string;
+    role: "admin" | "editor" | "viewer";
+  }) =>
+    request<AppUser>("/api/v1/users", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  updateUser: (
+    userId: string,
+    payload: { email?: string; password?: string; role?: "admin" | "editor" | "viewer"; is_active?: boolean }
+  ) =>
+    request<AppUser>(`/api/v1/users/${userId}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
+  setUserClients: (userId: string, assignments: { client_id: string; role: "editor" | "viewer" }[]) =>
+    request<AppUser>(`/api/v1/users/${userId}/clients`, {
+      method: "PUT",
+      body: JSON.stringify(assignments),
+    }),
+  deleteUser: (userId: string) =>
+    request<void>(`/api/v1/users/${userId}`, { method: "DELETE" }),
   getHealth: () =>
     request<{ status: string; database: string; redis: string }>("/api/health"),
 
@@ -506,6 +720,10 @@ export const api = {
   },
   getCrawlDuplicates: (crawlId: string) =>
     request<DuplicateCluster[]>(`/api/v1/spider/crawls/${crawlId}/duplicates`),
+  getCrawlDiff: (crawlId: string, baselineCrawlId?: string) => {
+    const qs = baselineCrawlId ? `?baseline_crawl_id=${encodeURIComponent(baselineCrawlId)}` : "";
+    return request<CrawlDiffResponse>(`/api/v1/spider/crawls/${crawlId}/diff${qs}`);
+  },
   runKeywordGap: (
     crawlId: string,
     payload: { competitor_domains: string[]; csv_text?: string }
@@ -599,6 +817,25 @@ export const api = {
       method: "POST",
       body: JSON.stringify(payload),
     }),
+  toggleReportShare: (reportId: string, enabled: boolean) =>
+    request<{ report_id: string; share_enabled: boolean; share_token: string | null }>(
+      `/api/v1/gsc/reports/${reportId}/share`,
+      {
+        method: "POST",
+        body: JSON.stringify({ enabled }),
+      }
+    ),
+  getPublicReport: async (shareToken: string): Promise<PublicSharedReport> => {
+    const res = await fetch(`${API_BASE}/api/v1/public/reports/${encodeURIComponent(shareToken)}`, {
+      cache: "no-store",
+    });
+    if (!res.ok) {
+      throw new Error("Report pubblico non trovato o condivisione disattivata");
+    }
+    return (await res.json()) as PublicSharedReport;
+  },
+  getPublicReportPdfUrl: (shareToken: string) =>
+    `${API_BASE}/api/v1/public/reports/${encodeURIComponent(shareToken)}/pdf`,
   downloadReportExport: async (reportId: string, format: "md" | "pdf") => {
     const token = getStoredToken();
     const res = await fetch(`${API_BASE}/api/v1/gsc/reports/${reportId}/export?format=${format}`, {
@@ -752,4 +989,111 @@ export const api = {
     request<{ api_key: string; has_api_key: boolean }>("/api/v1/mcp/api-key/rotate", {
       method: "POST",
     }),
+
+  // --- Monitoring: CWV / PageSpeed, AI Visibility, Watchdog ---
+  runPageSpeedCheck: (payload: {
+    client_id: string;
+    url?: string;
+    strategy?: "mobile" | "desktop";
+  }) =>
+    request<PageSpeedSnapshot>("/api/v1/monitoring/pagespeed/check", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  listPageSpeedHistory: (clientId: string) =>
+    request<PageSpeedSnapshot[]>(
+      `/api/v1/monitoring/pagespeed/history?client_id=${encodeURIComponent(clientId)}`
+    ),
+  runAiVisibilityAudit: (payload: {
+    client_id: string;
+    domain?: string;
+    brand_name?: string;
+    queries?: string[];
+  }) =>
+    request<AiVisibilityAudit>("/api/v1/monitoring/ai-visibility/audit", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  listAiVisibilityAudits: (clientId: string) =>
+    request<AiVisibilityAudit[]>(
+      `/api/v1/monitoring/ai-visibility/audits?client_id=${encodeURIComponent(clientId)}`
+    ),
+  runWatchdogCheck: (payload: { client_id: string; domain?: string; notify?: boolean }) =>
+    request<{ snapshot: WatchdogSnapshot; alerts: WatchdogAlert[] }>(
+      "/api/v1/monitoring/watchdog/check",
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }
+    ),
+  listWatchdogSnapshots: (clientId: string) =>
+    request<WatchdogSnapshot[]>(
+      `/api/v1/monitoring/watchdog/snapshots?client_id=${encodeURIComponent(clientId)}`
+    ),
+  listWatchdogAlerts: (clientId: string) =>
+    request<WatchdogAlert[]>(
+      `/api/v1/monitoring/watchdog/alerts?client_id=${encodeURIComponent(clientId)}`
+    ),
+  ackWatchdogAlert: (alertId: string) =>
+    request<WatchdogAlert>(`/api/v1/monitoring/watchdog/alerts/${alertId}/ack`, {
+      method: "POST",
+    }),
+
+  // --- External Analytics ---
+  listAnalyticsConnections: (clientId: string) =>
+    request<AnalyticsConnection[]>(
+      `/api/v1/analytics/connections?client_id=${encodeURIComponent(clientId)}`
+    ),
+  createAnalyticsConnection: (payload: {
+    client_id: string;
+    provider: "ga4" | "plausible" | "umami";
+    site_identifier: string;
+    base_url?: string;
+    credentials: Record<string, string>;
+  }) =>
+    request<AnalyticsConnection>("/api/v1/analytics/connections", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  deleteAnalyticsConnection: (connectionId: string) =>
+    request<void>(`/api/v1/analytics/connections/${connectionId}`, { method: "DELETE" }),
+  syncAnalyticsConnection: (connectionId: string, days = 28) =>
+    request<{ connection_id: string; rows_synced: number }>("/api/v1/analytics/sync", {
+      method: "POST",
+      body: JSON.stringify({ connection_id: connectionId, days }),
+    }),
+  getBlendedAnalytics: (clientId: string, days = 28) =>
+    request<BlendedAnalyticsResponse>(
+      `/api/v1/analytics/blended?client_id=${encodeURIComponent(clientId)}&days=${days}`
+    ),
+
+  // --- SERP Rank Tracker ---
+  getRankTrackerSummary: (clientId: string) =>
+    request<TrackedKeywordSummary[]>(
+      `/api/v1/rank-tracker/summary?client_id=${encodeURIComponent(clientId)}`
+    ),
+  createTrackedKeyword: (payload: {
+    client_id: string;
+    keyword: string;
+    target_domain?: string;
+    device?: "desktop" | "mobile";
+    location?: string;
+  }) =>
+    request<{ id: string }>("/api/v1/rank-tracker/keywords", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  deleteTrackedKeyword: (keywordId: string) =>
+    request<void>(`/api/v1/rank-tracker/keywords/${keywordId}`, { method: "DELETE" }),
+  checkTrackedKeyword: (keywordId: string) =>
+    request<SerpRankSnapshot>(`/api/v1/rank-tracker/keywords/${keywordId}/check`, {
+      method: "POST",
+    }),
+  getKeywordRankHistory: (keywordId: string) =>
+    request<{
+      latest_position: number | null;
+      previous_position: number | null;
+      delta: number | null;
+      snapshots: SerpRankSnapshot[];
+    }>(`/api/v1/rank-tracker/keywords/${keywordId}/history`),
 };
