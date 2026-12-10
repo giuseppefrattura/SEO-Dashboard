@@ -8,10 +8,12 @@ from sqlalchemy import select
 from app.core.config import get_settings
 from app.core.database import async_session_factory
 from app.models.agent import AgentRun
+from app.models.autofix import AutoFixJob
 from app.models.client import Client
 from app.models.gsc import GscConnection
 from app.models.monitoring import TrackedKeyword
 from app.modules.agent.pipeline import run_agent_pipeline
+from app.modules.autofix.service import refresh_and_maybe_automerge_job, run_autofix_job
 from app.modules.gsc.notifications import dispatch_report_notifications
 from app.modules.gsc.reports import generate_weekly_report
 from app.modules.gsc.sync import sync_gsc_metrics
@@ -124,6 +126,28 @@ async def run_daily_rank_tracker_job() -> None:
                 logger.exception("SERP rank check failed for keyword %s", kw.id)
 
 
+async def execute_autofix_job(ctx: dict, job_id: str) -> str:
+    """Execute an AI Auto-Fix GitHub PR job asynchronously in the ARQ worker."""
+    logger.info("Starting ARQ autofix job %s", job_id)
+    await run_autofix_job(uuid.UUID(job_id))
+    return job_id
+
+
+async def check_autofix_automerge_job() -> None:
+    """Periodic job polling open Auto-Fix PRs for CI status & low-risk auto-merge."""
+    async with async_session_factory() as db:
+        open_jobs = (
+            (await db.execute(select(AutoFixJob).where(AutoFixJob.status == "pr_open")))
+            .scalars()
+            .all()
+        )
+        for job in open_jobs:
+            try:
+                await refresh_and_maybe_automerge_job(db, job)
+            except Exception:
+                logger.exception("AutoFix CI check failed for job %s", job.id)
+
+
 async def on_startup(ctx: dict) -> None:
     scheduler = AsyncIOScheduler(timezone="UTC")
     scheduler.add_job(sync_all_gsc_job, "cron", hour=3, minute=0, id="daily_gsc_sync")
@@ -156,6 +180,12 @@ async def on_startup(ctx: dict) -> None:
         minute=0,
         id="daily_rank_tracker",
     )
+    scheduler.add_job(
+        check_autofix_automerge_job,
+        "interval",
+        minutes=3,
+        id="autofix_ci_automerge",
+    )
     scheduler.start()
     ctx["scheduler"] = scheduler
     logger.info("ARQ worker and APScheduler started with GSC & Agent schedules")
@@ -169,7 +199,7 @@ async def on_shutdown(ctx: dict) -> None:
 
 
 class WorkerSettings:
-    functions = [ping_job, execute_crawl_job, execute_agent_run_job]
+    functions = [ping_job, execute_crawl_job, execute_agent_run_job, execute_autofix_job]
     on_startup = on_startup
     on_shutdown = on_shutdown
     redis_settings = RedisSettings.from_dsn(get_settings().redis_url)

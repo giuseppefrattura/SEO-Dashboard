@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Activity, Bot, CheckCircle2, Gauge, Play, RefreshCw, ShieldAlert } from "lucide-react";
+import { Activity, Bot, CheckCircle2, Gauge, Play, RefreshCw, ShieldAlert, Wrench } from "lucide-react";
 import {
   AiVisibilityAudit,
   api,
@@ -18,6 +18,7 @@ export default function MonitoringPage() {
   const { activeClient } = useClients();
   const [activeTab, setActiveTab] = useState<MonitorTab>("cwv");
   const [error, setError] = useState<string | null>(null);
+  const [autofixNotice, setAutofixNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   // CWV state
@@ -138,6 +139,24 @@ export default function MonitoringPage() {
     }
   };
 
+  const handleAutofix = async (payload: {
+    source_type: "ai_visibility" | "watchdog_alert";
+    source_ref_id: string;
+    category: "root_files" | "onpage_meta";
+    target_url: string;
+    problem_summary?: string;
+  }) => {
+    if (!activeClient) return;
+    setError(null);
+    setAutofixNotice(null);
+    try {
+      await api.createAutofixJob({ client_id: activeClient.id, ...payload });
+      setAutofixNotice("Job AI Auto-Fix avviato su GitHub.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Errore avvio AI Auto-Fix");
+    }
+  };
+
   if (!activeClient) {
     return (
       <div className="mx-auto max-w-4xl rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center">
@@ -183,6 +202,14 @@ export default function MonitoringPage() {
       {error && (
         <div className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs text-rose-700">
           {error}
+        </div>
+      )}
+      {autofixNotice && (
+        <div className="flex items-center justify-between rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs text-emerald-800">
+          <span>{autofixNotice}</span>
+          <Link href="/autofix" className="font-semibold underline">
+            Apri AI Auto-Fix →
+          </Link>
         </div>
       )}
 
@@ -412,7 +439,24 @@ export default function MonitoringPage() {
 
               {latestAudit.recommendations.length > 0 && (
                 <div>
-                  <p className="mb-2 text-xs font-semibold text-slate-700">Raccomandazioni GEO</p>
+                  <div className="mb-2 flex items-center justify-between">
+                    <p className="text-xs font-semibold text-slate-700">Raccomandazioni GEO</p>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleAutofix({
+                          source_type: "ai_visibility",
+                          source_ref_id: latestAudit.id,
+                          category: "root_files",
+                          target_url: latestAudit.domain,
+                        })
+                      }
+                      className="inline-flex items-center gap-1 rounded border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-100"
+                    >
+                      <Wrench className="h-3 w-3" />
+                      Fix robots/llms.txt su GitHub
+                    </button>
+                  </div>
                   <ul className="list-disc space-y-1 pl-5 text-xs text-slate-700">
                     {latestAudit.recommendations.map((rec, i) => (
                       <li key={i}>{rec}</li>
@@ -514,18 +558,40 @@ export default function MonitoringPage() {
                       <span className="font-semibold">{alert.alert_type}</span> — {alert.message}
                       <span className="ml-2 text-slate-400">{alert.created_at.slice(0, 16)}</span>
                     </div>
-                    {!alert.acknowledged ? (
+                    <div className="flex items-center gap-2">
                       <button
                         type="button"
-                        onClick={() => handleAckAlert(alert.id)}
-                        className="inline-flex items-center gap-1 rounded bg-white px-2.5 py-1 font-semibold text-slate-800 shadow-sm hover:bg-slate-100"
+                        onClick={() =>
+                          handleAutofix({
+                            source_type: "watchdog_alert",
+                            source_ref_id: alert.id,
+                            category:
+                              alert.alert_type.includes("robots") ||
+                              alert.alert_type.includes("sitemap")
+                                ? "root_files"
+                                : "onpage_meta",
+                            target_url: alert.domain,
+                            problem_summary: `${alert.alert_type}: ${alert.message}`,
+                          })
+                        }
+                        className="inline-flex items-center gap-1 rounded border border-indigo-200 bg-indigo-50 px-2 py-1 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-100"
                       >
-                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
-                        Conferma
+                        <Wrench className="h-3 w-3" />
+                        Fix AI
                       </button>
-                    ) : (
-                      <span className="text-[11px] font-medium text-emerald-700">Confermato</span>
-                    )}
+                      {!alert.acknowledged ? (
+                        <button
+                          type="button"
+                          onClick={() => handleAckAlert(alert.id)}
+                          className="inline-flex items-center gap-1 rounded bg-white px-2.5 py-1 font-semibold text-slate-800 shadow-sm hover:bg-slate-100"
+                        >
+                          <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                          Conferma
+                        </button>
+                      ) : (
+                        <span className="text-[11px] font-medium text-emerald-700">Confermato</span>
+                      )}
+                    </div>
                   </div>
                 ))}
               </div>

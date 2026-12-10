@@ -5,6 +5,7 @@ from app.models.agent import (
     DiscoverySource,
     PublishConnector,
 )
+from app.models.autofix import AutoFixJob, GitHubRepoConnection
 from app.models.client import Client, Competitor, Site
 from app.models.crawl import (
     CrawledPage,
@@ -33,6 +34,7 @@ __all__ = [
     "AnalyticsConnection",
     "AnalyticsMetric",
     "AppSetting",
+    "AutoFixJob",
     "CardTemplate",
     "Client",
     "Competitor",
@@ -42,6 +44,7 @@ __all__ = [
     "CrawledPage",
     "DiscoverySource",
     "DuplicateCluster",
+    "GitHubRepoConnection",
     "GscConnection",
     "GscMetric",
     "KeywordGapAnalysis",

@@ -9,6 +9,7 @@ import {
   Bot,
   Bug,
   FileBarChart2,
+  GitPullRequest,
   Globe,
   LayoutDashboard,
   LineChart,
@@ -28,6 +29,7 @@ const NAV_ITEMS = [
   { href: "/analytics", label: "Analytics & SERP", icon: BarChart3 },
   { href: "/reports", label: "Report Settimanali", icon: FileBarChart2 },
   { href: "/agent", label: "Agente Schede", icon: Bot },
+  { href: "/autofix", label: "AI Auto-Fix", icon: GitPullRequest },
   { href: "/settings", label: "Impostazioni", icon: Settings },
 ];
 

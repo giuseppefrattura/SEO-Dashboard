@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { Wrench } from "lucide-react";
 import { CrawlIssue } from "@/lib/api";
 
 interface SpiderIssuesTabProps {
@@ -12,6 +13,7 @@ interface SpiderIssuesTabProps {
   onCodeFilterChange: (val: string) => void;
   search: string;
   onSearchChange: (val: string) => void;
+  onTriggerAutofix?: (issue: CrawlIssue) => void;
 }
 
 const SEVERITY_BADGE: Record<string, string> = {
@@ -35,6 +37,7 @@ export function SpiderIssuesTab({
   onCodeFilterChange,
   search,
   onSearchChange,
+  onTriggerAutofix,
 }: SpiderIssuesTabProps) {
   const codeEntries = Object.entries(countsByCode).sort((a, b) => b[1] - a[1]);
 
@@ -99,12 +102,16 @@ export function SpiderIssuesTab({
               <th className="px-3 py-3">Codice</th>
               <th className="px-3 py-3">URL</th>
               <th className="px-4 py-3">Dettaglio</th>
+              {onTriggerAutofix && <th className="px-4 py-3 text-right">Auto-Fix</th>}
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
             {issues.length === 0 ? (
               <tr>
-                <td colSpan={4} className="px-4 py-8 text-center text-sm text-slate-500">
+                <td
+                  colSpan={onTriggerAutofix ? 5 : 4}
+                  className="px-4 py-8 text-center text-sm text-slate-500"
+                >
                   Nessun problema rilevato per questi filtri.
                 </td>
               </tr>
@@ -127,6 +134,18 @@ export function SpiderIssuesTab({
                     </p>
                   </td>
                   <td className="px-4 py-2.5 text-slate-600">{issue.message}</td>
+                  {onTriggerAutofix && (
+                    <td className="px-4 py-2.5 text-right">
+                      <button
+                        type="button"
+                        onClick={() => onTriggerAutofix(issue)}
+                        className="inline-flex items-center gap-1 rounded border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-100"
+                      >
+                        <Wrench className="h-3 w-3" />
+                        Fix AI
+                      </button>
+                    </td>
+                  )}
                 </tr>
               ))
             )}

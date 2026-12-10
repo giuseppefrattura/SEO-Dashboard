@@ -523,6 +523,49 @@ export interface SerpRankSnapshot {
   checked_at: string;
 }
 
+export interface GitHubRepoConnection {
+  id: string;
+  client_id: string;
+  site_id: string | null;
+  repo_full_name: string;
+  default_branch: string;
+  framework_hint: "auto" | "html" | "hugo" | "astro" | "jekyll" | "eleventy";
+  content_root: string;
+  public_root: string;
+  auto_merge_low_risk: boolean;
+  require_ci_pass: boolean;
+  merge_method: "squash" | "merge" | "rebase";
+  is_active: boolean;
+  has_token: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AutoFixJob {
+  id: string;
+  client_id: string;
+  repo_connection_id: string;
+  source_type: string;
+  source_ref_id: string;
+  category: string;
+  risk_level: "low" | "medium" | "high";
+  target_url: string;
+  problem_summary: string;
+  target_files: string[];
+  status: "pending" | "analyzing" | "pr_open" | "merged" | "closed" | "reverted" | "failed";
+  branch_name: string;
+  pr_number: number | null;
+  pr_url: string;
+  commit_sha: string;
+  revert_commit_sha: string;
+  ci_status: string;
+  unified_diff: string;
+  ai_explanation: string;
+  error_message: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 const TOKEN_KEY = "seo_dashboard_token";
 
@@ -1096,4 +1139,68 @@ export const api = {
       delta: number | null;
       snapshots: SerpRankSnapshot[];
     }>(`/api/v1/rank-tracker/keywords/${keywordId}/history`),
+
+  // --- AI Auto-Fix GitHub ---
+  listAutofixRepos: (clientId: string) =>
+    request<GitHubRepoConnection[]>(
+      `/api/v1/autofix/repos?client_id=${encodeURIComponent(clientId)}`
+    ),
+  createAutofixRepo: (payload: {
+    client_id: string;
+    site_id?: string | null;
+    repo_full_name: string;
+    default_branch?: string;
+    token: string;
+    framework_hint?: "auto" | "html" | "hugo" | "astro" | "jekyll" | "eleventy";
+    content_root?: string;
+    public_root?: string;
+    auto_merge_low_risk?: boolean;
+    require_ci_pass?: boolean;
+    merge_method?: "squash" | "merge" | "rebase";
+  }) =>
+    request<GitHubRepoConnection>("/api/v1/autofix/repos", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  deleteAutofixRepo: (repoId: string) =>
+    request<void>(`/api/v1/autofix/repos/${repoId}`, { method: "DELETE" }),
+  testAutofixRepo: (repoId: string) =>
+    request<{ ok: boolean; full_name: string; default_branch: string; head_sha: string }>(
+      `/api/v1/autofix/repos/${repoId}/test`,
+      { method: "POST" }
+    ),
+  listAutofixJobs: (clientId: string) =>
+    request<AutoFixJob[]>(`/api/v1/autofix/jobs?client_id=${encodeURIComponent(clientId)}`),
+  getAutofixJob: (jobId: string) => request<AutoFixJob>(`/api/v1/autofix/jobs/${jobId}`),
+  createAutofixJob: (payload: {
+    client_id: string;
+    repo_connection_id?: string | null;
+    source_type:
+      | "crawl_issue"
+      | "watchdog_alert"
+      | "gsc_problem"
+      | "gsc_opportunity"
+      | "ai_visibility"
+      | "keyword_gap"
+      | "manual";
+    source_ref_id?: string;
+    category?: "onpage_meta" | "root_files" | "technical_code" | "content_seo" | "";
+    target_url?: string;
+    problem_summary?: string;
+  }) =>
+    request<AutoFixJob>("/api/v1/autofix/jobs", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  syncAutofixJobCi: (jobId: string) =>
+    request<AutoFixJob>(`/api/v1/autofix/jobs/${jobId}/sync-ci`, { method: "POST" }),
+  mergeAutofixJob: (jobId: string, force = false) =>
+    request<AutoFixJob>(`/api/v1/autofix/jobs/${jobId}/merge`, {
+      method: "POST",
+      body: JSON.stringify({ force }),
+    }),
+  closeAutofixJob: (jobId: string) =>
+    request<AutoFixJob>(`/api/v1/autofix/jobs/${jobId}/close`, { method: "POST" }),
+  revertAutofixJob: (jobId: string) =>
+    request<AutoFixJob>(`/api/v1/autofix/jobs/${jobId}/revert`, { method: "POST" }),
 };

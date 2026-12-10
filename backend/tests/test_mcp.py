@@ -32,7 +32,7 @@ async def test_mcp_toggle_auth_and_tools(
     status_resp = await client.get("/api/v1/mcp/status", headers=auth_headers)
     assert status_resp.status_code == 200
     assert status_resp.json()["enabled"] is False
-    assert len(status_resp.json()["tools"]) == 16
+    assert len(status_resp.json()["tools"]) == 18
 
     toggle_resp = await client.put(
         "/api/v1/mcp/toggle",
@@ -205,6 +205,7 @@ async def test_mcp_toggle_auth_and_tools(
         ("get_watchdog_alerts", {"client_id": str(client_id)}),
         ("get_pagespeed_history", {"client_id": str(client_id)}),
         ("get_rank_tracker_summary", {"client_id": str(client_id)}),
+        ("list_autofix_jobs", {"client_id": str(client_id)}),
     ]
     for idx, (tool_name, args) in enumerate(calls, 10):
         resp = await client.post(

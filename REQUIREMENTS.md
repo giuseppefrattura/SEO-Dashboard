@@ -1,6 +1,6 @@
 # SEO Dashboard — Documento dei Requisiti & Task
 
-- **Versione target corrente**: `v1.1.0`
+- **Versione target corrente**: `v1.2.0`
 - **Ultimo aggiornamento**: `2026-12-10`
 - **Scopo del documento**: Fonte unica di verità per requisiti funzionali, architetturali e tracciamento dello stato di avanzamento di **SEO Dashboard**. Ogni nuova feature va definita qui prima di passare all'implementazione.
 
@@ -20,7 +20,8 @@
 | Fase 7 — Spider Avanzato & Multi-Utente (v1.1) | 6 | 6 | 100% | `DONE` |
 | Fase 8 — Monitoring, AI Visibility & White-Label (v1.1) | 8 | 8 | 100% | `DONE` |
 | Fase 9 — Analytics Esterni & SERP Rank Tracker (v1.1) | 7 | 7 | 100% | `DONE` |
-| **Totale Complessivo** | **73** | **73** | **100%** | **`DONE`** |
+| Fase 10 — AI Auto-Fix su GitHub (v1.2) | 8 | 8 | 100% | `DONE` |
+| **Totale Complessivo** | **81** | **81** | **100%** | **`DONE`** |
 
 ---
 
@@ -406,9 +407,32 @@ Per mantenere allineati analisi, pianificazione e codice, ogni nuova funzionalit
 
 ---
 
+### Fase 10 — AI Auto-Fix su GitHub (`v1.2`)
+
+#### F-032 — AI Auto-Fix su GitHub (PR, Diff Preview & Merge 1-Click)
+- **Stato**: `DONE`
+- **Target**: `v1.2`
+- **Obiettivo**: Dato un problema notificato da SEO Dashboard (Spider, Watchdog, AI Visibility, GSC, Keyword Gap) o un prompt manuale, analizzare via GitHub REST API i file sorgente del sito statico/Markdown (`HTML`, `Hugo`, `Astro`, `Jekyll`, `Eleventy`), generare la patch con AI, validarla e aprire una Pull Request verso `master` con preview dello unified diff, merge 1-click (o auto-merge per fix low-risk a CI verde) e rollback 1-click.
+- **Criteri di accettazione**:
+  - È possibile collegare uno o più repository GitHub per cliente/sito con PAT cifrato, branch di destinazione (default `master`) e regole di auto-merge.
+  - Il worker genera la patch, valida sintassi YAML/JSON-LD e blocca file sensibili (`.github/workflows/*`, `.env*`), creando branch + commit atomico + Pull Request su GitHub.
+  - La UI `/autofix` mostra lo unified diff colorato, lo stato CI e permette **Approva & Merge su master**, **Chiudi PR** e **Rollback (Revert)**.
+  - I pulsanti contestuali **Fix con AI** sono presenti su Problemi/Keyword Gap Spider, Monitoraggio (AI Visibility/Watchdog) e GSC.
+- **Task**:
+  - [x] `DONE` **T-074**: Creare modelli `GitHubRepoConnection` e `AutoFixJob` + migrazione Alembic `0006_github_autofix`
+  - [x] `DONE` **T-075**: Implementare client async `github_client.py` (Git Data API, PR, check CI, merge, close, revert)
+  - [x] `DONE` **T-076**: Implementare resolver `resolver.py` URL → file sorgente per siti statici e Markdown
+  - [x] `DONE` **T-077**: Implementare generatore patch LLM `generator.py` con validatori YAML/JSON-LD, guard-rail e unified diff
+  - [x] `DONE` **T-078**: Implementare orchestrazione `service.py`, API `/api/v1/autofix/*` (con RBAC) e job ARQ + polling auto-merge in `worker/settings.py`
+  - [x] `DONE` **T-079**: Aggiungere tool MCP (`list_autofix_jobs`, `get_autofix_job_diff`) e scrivere test backend `test_autofix.py`
+  - [x] `DONE` **T-080**: Creare pagina UI `/autofix` (configurazione repo, coda fix, diff viewer, merge 1-click, rollback) e pulsanti contestuali **Fix con AI** in Spider, Monitoring e GSC
+  - [x] `DONE` **T-081**: Verificare suite completa (`ruff`, `pytest`, `npm run lint`, `npm run build`, `docker compose config`) e aggiornare `README.md`
+
+---
+
 ## 5. Backlog — Nuove Feature Future (`v1.2+`)
 
-Questa sezione raccoglie eventuali nuove proposte successive alla `v1.1`. Prima di implementare qualsiasi voce, completarne criteri di accettazione e task `T-XXX` seguendo la Sezione 3.
+Questa sezione raccoglie eventuali nuove proposte successive alla `v1.2`. Prima di implementare qualsiasi voce, completarne criteri di accettazione e task `T-XXX` seguendo la Sezione 3.
 
 *(Nessuna feature in coda al momento)*
 

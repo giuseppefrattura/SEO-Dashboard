@@ -4,6 +4,7 @@ from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.agent import ContentCard
+from app.models.autofix import AutoFixJob
 from app.models.client import Client
 from app.models.crawl import (
     CrawlIssue,
@@ -247,6 +248,31 @@ MCP_TOOLS: list[dict] = [
                 "client_id": {"type": "string", "description": "UUID del cliente"},
             },
             "required": ["client_id"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "list_autofix_jobs",
+        "description": "Elenca i job AI Auto-Fix su GitHub (stato PR, CI, file toccati).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "client_id": {"type": "string", "description": "UUID del cliente"},
+                "limit": {"type": "integer", "minimum": 1, "maximum": 50, "default": 20},
+            },
+            "required": ["client_id"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "get_autofix_job_diff",
+        "description": "Restituisce unified diff, spiegazione AI e dettagli PR di un AutoFixJob.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "job_id": {"type": "string", "description": "UUID dell'AutoFixJob"},
+            },
+            "required": ["job_id"],
             "additionalProperties": False,
         },
     },
@@ -577,6 +603,54 @@ async def call_mcp_tool(db: AsyncSession, name: str, arguments: dict | None = No
                 }
                 for item in summary
             ],
+        }
+
+    if name == "list_autofix_jobs":
+        client_id = _parse_uuid(args.get("client_id"), "client_id")
+        limit = min(50, max(1, int(args.get("limit", 20))))
+        jobs = (
+            (
+                await db.execute(
+                    select(AutoFixJob)
+                    .where(AutoFixJob.client_id == client_id)
+                    .order_by(desc(AutoFixJob.created_at))
+                    .limit(limit)
+                )
+            )
+            .scalars()
+            .all()
+        )
+        return {
+            "client_id": str(client_id),
+            "jobs": [
+                {
+                    "id": str(j.id),
+                    "category": j.category,
+                    "risk_level": j.risk_level,
+                    "status": j.status,
+                    "ci_status": j.ci_status,
+                    "pr_number": j.pr_number,
+                    "pr_url": j.pr_url,
+                    "target_url": j.target_url,
+                    "target_files": j.target_files,
+                    "created_at": j.created_at.isoformat(),
+                }
+                for j in jobs
+            ],
+        }
+
+    if name == "get_autofix_job_diff":
+        job_id = _parse_uuid(args.get("job_id"), "job_id")
+        job = await db.get(AutoFixJob, job_id)
+        if job is None:
+            raise MCPToolError(f"AutoFixJob not found: {job_id}")
+        return {
+            "job_id": str(job.id),
+            "status": job.status,
+            "pr_url": job.pr_url,
+            "risk_level": job.risk_level,
+            "ai_explanation": job.ai_explanation,
+            "unified_diff": job.unified_diff,
         }
 
     raise MCPToolError(f"Unknown MCP tool: {name}")

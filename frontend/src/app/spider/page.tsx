@@ -65,6 +65,7 @@ export default function SpiderPage() {
   const [runningGap, setRunningGap] = useState(false);
   const [diffData, setDiffData] = useState<CrawlDiffResponse | null>(null);
   const [baselineCrawlId, setBaselineCrawlId] = useState<string>("");
+  const [autofixNotice, setAutofixNotice] = useState<string | null>(null);
 
   useEffect(() => {
     if (activeClient?.sites[0]?.domain) {
@@ -228,6 +229,23 @@ export default function SpiderPage() {
       setError(err instanceof Error ? err.message : "Errore analisi keyword gap");
     } finally {
       setRunningGap(false);
+    }
+  };
+
+  const handleTriggerAutofixIssue = async (issue: CrawlIssue) => {
+    if (!activeClient) return;
+    setError(null);
+    setAutofixNotice(null);
+    try {
+      await api.createAutofixJob({
+        client_id: activeClient.id,
+        source_type: "crawl_issue",
+        source_ref_id: issue.id,
+        target_url: issue.url,
+      });
+      setAutofixNotice(`Auto-Fix AI avviato su GitHub per ${issue.code} (${issue.url}).`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Errore avvio Auto-Fix AI");
     }
   };
 
@@ -557,6 +575,15 @@ export default function SpiderPage() {
             />
           )}
 
+          {autofixNotice && (
+            <div className="flex items-center justify-between rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs text-emerald-800">
+              <span>{autofixNotice}</span>
+              <Link href="/autofix" className="font-semibold underline">
+                Apri AI Auto-Fix →
+              </Link>
+            </div>
+          )}
+
           {activeTab === "issues" && (
             <SpiderIssuesTab
               issues={issues}
@@ -567,6 +594,7 @@ export default function SpiderPage() {
               onCodeFilterChange={setIssueCode}
               search={issueSearch}
               onSearchChange={setIssueSearch}
+              onTriggerAutofix={handleTriggerAutofixIssue}
             />
           )}
 

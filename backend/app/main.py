@@ -1,7 +1,18 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import agent, auth, clients, gsc, health, mcp, monitoring, spider, users
+from app.api.routes import (
+    agent,
+    auth,
+    autofix,
+    clients,
+    gsc,
+    health,
+    mcp,
+    monitoring,
+    spider,
+    users,
+)
 from app.api.routes import settings as settings_routes
 from app.core.config import get_settings
 
@@ -36,6 +47,7 @@ def create_app() -> FastAPI:
     application.include_router(monitoring.monitoring_router, prefix="/api/v1")
     application.include_router(monitoring.analytics_router, prefix="/api/v1")
     application.include_router(monitoring.rank_tracker_router, prefix="/api/v1")
+    application.include_router(autofix.router, prefix="/api/v1")
     application.include_router(mcp.router, prefix="/api/v1")
 
     return application

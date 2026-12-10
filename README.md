@@ -83,7 +83,20 @@ SEO Dashboard include un server **Model Context Protocol (MCP)** opzionale (`/ap
   }
 }
 ```
-Espone 16 tool read-only su Clienti, SEO Spider (`list_crawls`, `get_crawl_summary`, `get_crawl_issues`, `get_duplicate_clusters`, `get_keyword_gap`, `get_crawl_diff`), Search Console (`get_gsc_dashboard`, `get_gsc_opportunities`, `get_gsc_problems`), Report (`list_weekly_reports`), Schede (`list_content_cards`), Monitoraggio (`get_pagespeed_history`, `get_ai_visibility`, `get_watchdog_alerts`) e Rank Tracker (`get_rank_tracker_summary`).
+Espone 18 tool read-only su Clienti, SEO Spider (`list_crawls`, `get_crawl_summary`, `get_crawl_issues`, `get_duplicate_clusters`, `get_keyword_gap`, `get_crawl_diff`), Search Console (`get_gsc_dashboard`, `get_gsc_opportunities`, `get_gsc_problems`), Report (`list_weekly_reports`), Schede (`list_content_cards`), Monitoraggio (`get_pagespeed_history`, `get_ai_visibility`, `get_watchdog_alerts`), Rank Tracker (`get_rank_tracker_summary`) e AI Auto-Fix (`list_autofix_jobs`, `get_autofix_job_diff`).
+
+---
+
+## AI Auto-Fix su GitHub (Siti Statici & Markdown)
+
+Dalla pagina **AI Auto-Fix** (`/autofix`) o direttamente dai pulsanti **Fix AI** presenti su Problemi Spider, Alert Watchdog, AI Visibility e GSC è possibile generare automaticamente una **Pull Request verso `master`** (senza clonare il repository in locale) per siti statici/Markdown (`HTML`, `Hugo`, `Astro`, `Jekyll`, `Eleventy`):
+
+1. Genera un **Fine-Grained Personal Access Token** su GitHub limitato al solo repository del sito con permessi:
+   - `Contents`: Read and write
+   - `Pull requests`: Read and write
+   - `Commit statuses` / `Checks`: Read-only
+2. Collega il repository in **AI Auto-Fix → Repository GitHub** indicando branch (`master`), stack e preferenza di auto-merge.
+3. Verifica lo **Unified Diff** generato e lo stato CI nella dashboard, poi clicca **Approva & Merge su master** (con possibilità di **Rollback** 1-click).
 
 ---
 

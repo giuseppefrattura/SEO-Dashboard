@@ -9,6 +9,7 @@ import {
   RefreshCw,
   Sparkles,
   TrendingUp,
+  Wrench,
 } from "lucide-react";
 import {
   CartesianGrid,
@@ -119,6 +120,28 @@ export default function GscPage() {
       setError(err instanceof Error ? err.message : "Errore sincronizzazione GSC");
     } finally {
       setSyncing(false);
+    }
+  };
+
+  const handleAutofixGsc = async (
+    sourceType: "gsc_problem" | "gsc_opportunity",
+    targetUrl: string,
+    summary: string
+  ) => {
+    if (!activeClient) return;
+    setError(null);
+    setMessage(null);
+    try {
+      await api.createAutofixJob({
+        client_id: activeClient.id,
+        source_type: sourceType,
+        category: sourceType === "gsc_problem" ? "onpage_meta" : "content_seo",
+        target_url: targetUrl,
+        problem_summary: summary,
+      });
+      setMessage("Job AI Auto-Fix avviato su GitHub! Controlla la sezione AI Auto-Fix.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Errore avvio AI Auto-Fix");
     }
   };
 
@@ -480,7 +503,23 @@ export default function GscPage() {
                       </span>
                     </div>
                     <p className="mt-1 truncate text-xs text-slate-500">{opp.page}</p>
-                    <p className="mt-2 text-xs text-slate-700">{opp.recommendation}</p>
+                    <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-xs text-slate-700">{opp.recommendation}</p>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleAutofixGsc(
+                            "gsc_opportunity",
+                            opp.page,
+                            `Opportunità GSC per query '${opp.query}' su ${opp.page} (pos ${opp.position.toFixed(1)}, CTR ${(opp.ctr * 100).toFixed(1)}%): ${opp.recommendation}`
+                          )
+                        }
+                        className="inline-flex items-center gap-1 rounded border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-100"
+                      >
+                        <Wrench className="h-3 w-3" />
+                        Fix con AI
+                      </button>
+                    </div>
                   </div>
                 ))
               )}
@@ -518,7 +557,23 @@ export default function GscPage() {
                         Click: {prob.prev_clicks} → {prob.cur_clicks} ({prob.delta_clicks_pct}%)
                       </span>
                     </div>
-                    <p className="mt-2 text-xs text-slate-700">{prob.message}</p>
+                    <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-xs text-slate-700">{prob.message}</p>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleAutofixGsc(
+                            "gsc_problem",
+                            prob.entity_type === "page" ? prob.entity : "",
+                            `Problema GSC [${prob.severity.toUpperCase()}] su ${prob.entity}: ${prob.message}`
+                          )
+                        }
+                        className="inline-flex items-center gap-1 rounded border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-100"
+                      >
+                        <Wrench className="h-3 w-3" />
+                        Fix con AI
+                      </button>
+                    </div>
                   </div>
                 ))
               )}
