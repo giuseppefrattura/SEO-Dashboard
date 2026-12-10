@@ -28,9 +28,7 @@ LONG_ARTICLE_NEAR = (
 CANNIBAL_BODY_1 = " ".join(
     ["guida completa audit tecnico seo e checklist crawl siti ecommerce"] * 35
 )
-CANNIBAL_BODY_2 = " ".join(
-    ["audit tecnico seo avanzato strumenti analisi crawler ecommerce"] * 35
-)
+CANNIBAL_BODY_2 = " ".join(["audit tecnico seo avanzato strumenti analisi crawler ecommerce"] * 35)
 
 COMPETITOR_HOME = f"""
 <html>

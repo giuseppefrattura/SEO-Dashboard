@@ -1,0 +1,28 @@
+# Override opzionale per esporre SEO Dashboard dietro Traefik v2/v3 nell'homelab
+# Uso: docker compose -f docker-compose.yml -f deploy/reverse-proxy/traefik-labels.compose.yml up -d
+services:
+  api:
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.seo-api.rule=Host(`seo.homelab.example.com`) && PathPrefix(`/api`)"
+      - "traefik.http.routers.seo-api.entrypoints=websecure"
+      - "traefik.http.routers.seo-api.tls.certresolver=letsencrypt"
+      - "traefik.http.services.seo-api.loadbalancer.server.port=8000"
+    networks:
+      - default
+      - traefik_proxy
+
+  web:
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.seo-web.rule=Host(`seo.homelab.example.com`)"
+      - "traefik.http.routers.seo-web.entrypoints=websecure"
+      - "traefik.http.routers.seo-web.tls.certresolver=letsencrypt"
+      - "traefik.http.services.seo-web.loadbalancer.server.port=3000"
+    networks:
+      - default
+      - traefik_proxy
+
+networks:
+  traefik_proxy:
+    external: true

@@ -12,10 +12,10 @@
 | :--- | :---: | :---: | :---: | :--- |
 | Fase 1 — Bootstrap, Docker & Fondamenta | 11 | 11 | 100% | `DONE` |
 | Fase 2 — SEO Spider | 10 | 10 | 100% | `DONE` |
-| Fase 3 — Google Search Console & Report Settimanali | 0 | 9 | 0% | `TODO` |
-| Fase 4 — Agente Autonomo di Discovery & Schede | 0 | 10 | 0% | `TODO` |
-| Fase 5 — Hardening Homelab & Release GitHub v1.0 | 0 | 6 | 0% | `TODO` |
-| **Totale v1.0** | **21** | **46** | **46%** | **`IN_PROGRESS`** |
+| Fase 3 — Google Search Console & Report Settimanali | 9 | 9 | 100% | `DONE` |
+| Fase 4 — Agente Autonomo di Discovery & Schede | 10 | 10 | 100% | `DONE` |
+| Fase 5 — Hardening Homelab & Release GitHub v1.0 | 6 | 6 | 100% | `DONE` |
+| **Totale v1.0** | **46** | **46** | **100%** | **`DONE`** |
 
 ---
 
@@ -152,123 +152,123 @@ Per mantenere allineati analisi, pianificazione e codice, ogni nuova funzionalit
 ### Fase 3 — Google Search Console & Report Settimanali
 
 #### F-009 — Integrazione OAuth 2.0 & Sync Giornaliero GSC
-- **Stato**: `TODO`
+- **Stato**: `DONE`
 - **Obiettivo**: Collegare in sicurezza le proprietà Google Search Console dei clienti e storicizzarne i dati su PostgreSQL.
 - **Criteri di accettazione**:
   - Il collegamento OAuth salva refresh token cifrati e consente la selezione di proprietà `sc-domain:` o URL-prefix.
   - Il sync giornaliero popola senza duplicati lo storico click, impressioni, CTR e posizione media.
 - **Task**:
-  - [ ] `TODO` **T-022**: Implementare flusso OAuth 2.0 Google Search Console con refresh token cifrato e selezione proprietà (`sc-domain:` o URL-prefix)
-  - [ ] `TODO` **T-023**: Creare job schedulato giornaliero su ARQ/APScheduler per sincronizzare metriche (click, impressioni, CTR, posizione media per data, query, pagina, device, paese) su PostgreSQL
+  - [x] `DONE` **T-022**: Implementare flusso OAuth 2.0 Google Search Console con refresh token cifrato e selezione proprietà (`sc-domain:` o URL-prefix)
+  - [x] `DONE` **T-023**: Creare job schedulato giornaliero su ARQ/APScheduler per sincronizzare metriche (click, impressioni, CTR, posizione media per data, query, pagina, device, paese) su PostgreSQL
 
 #### F-010 — Dashboard Google Search Console
-- **Stato**: `TODO`
+- **Stato**: `DONE`
 - **Obiettivo**: Monitorare l'andamento organico ed evidenziare automaticamente opportunità di crescita e criticità.
 - **Criteri di accettazione**:
   - La dashboard mostra KPI con delta WoW/MoM, trend grafici e viste dedicate a Opportunità e Problemi.
 - **Task**:
-  - [ ] `TODO` **T-024**: Realizzare vista KPI con delta WoW/MoM, grafici trend temporali (Recharts) e tabelle top query/pagine
-  - [ ] `TODO` **T-025**: Implementare vista Opportunità (keyword in striking distance posizioni 4–20 con alte impressioni, CTR anomalo rispetto alla posizione)
-  - [ ] `TODO` **T-026**: Implementare vista Problemi (cali improvvisi di traffico/impressioni, pagine in perdita o scese a 0 click)
+  - [x] `DONE` **T-024**: Realizzare vista KPI con delta WoW/MoM, grafici trend temporali (Recharts) e tabelle top query/pagine
+  - [x] `DONE` **T-025**: Implementare vista Opportunità (keyword in striking distance posizioni 4–20 con alte impressioni, CTR anomalo rispetto alla posizione)
+  - [x] `DONE` **T-026**: Implementare vista Problemi (cali improvvisi di traffico/impressioni, pagine in perdita o scese a 0 click)
 
 #### F-011 — Generatore Report Settimanali Automatici
-- **Stato**: `TODO`
+- **Stato**: `DONE`
 - **Obiettivo**: Generare ogni settimana un report strutturato con confronti temporali, problemi, possibilità e sintesi azionabile.
 - **Criteri di accettazione**:
   - Ogni settimana (su giorno/orario configurabile) viene prodotto e archiviato un report completo per ciascun cliente attivo.
 - **Task**:
-  - [ ] `TODO` **T-027**: Implementare motore di calcolo confronto 7 giorni vs 7 giorni precedenti (e YoY se disponibile) con rilevamento automatico anomalie e opportunità
-  - [ ] `TODO` **T-028**: Aggiungere generazione opzionale del riassunto esecutivo e lista azioni prioritarie tramite LLM + archivio storico report in dashboard
+  - [x] `DONE` **T-027**: Implementare motore di calcolo confronto 7 giorni vs 7 giorni precedenti (e YoY se disponibile) con rilevamento automatico anomalie e opportunità
+  - [x] `DONE` **T-028**: Aggiungere generazione opzionale del riassunto esecutivo e lista azioni prioritarie tramite LLM + archivio storico report in dashboard
 
 #### F-012 — Export Report & Notifiche
-- **Stato**: `TODO`
+- **Stato**: `DONE`
 - **Obiettivo**: Rendere i report facilmente condivisibili e recapitati automaticamente sui canali preferiti.
 - **Criteri di accettazione**:
   - I report sono esportabili in Markdown/PDF e recapitati via Email, Telegram o Webhook.
 - **Task**:
-  - [ ] `TODO` **T-029**: Implementare export report settimanali in formato Markdown e PDF
-  - [ ] `TODO` **T-030**: Implementare invio automatico settimanale tramite Email (SMTP), Telegram e Webhook Discord/Slack
+  - [x] `DONE` **T-029**: Implementare export report settimanali in formato Markdown e PDF
+  - [x] `DONE` **T-030**: Implementare invio automatico settimanale tramite Email (SMTP), Telegram e Webhook Discord/Slack
 
 ---
 
 ### Fase 4 — Agente Autonomo di Discovery & Schede
 
 #### F-013 — Gestione Fonti di Discovery & Deduplica
-- **Stato**: `TODO`
+- **Stato**: `DONE`
 - **Obiettivo**: Permettere all'agente di monitorare fonti esterne e segnali interni per scoprire nuovi argomenti da trasformare in schede.
 - **Criteri di accettazione**:
   - L'agente legge periodicamente le fonti configurate, scarta duplicati già elaborati e assegna un punteggio di rilevanza.
 - **Task**:
-  - [ ] `TODO` **T-031**: Creare CRUD fonti di discovery per progetto (feed RSS/Atom, sitemap/pagine monitorate, ricerche web via SearXNG/Brave/Tavily, segnali automatici da Keyword Gap e GSC)
-  - [ ] `TODO` **T-032**: Implementare job periodico di discovery con deduplica rispetto a contenuti già trattati e calcolo punteggio di rilevanza
+  - [x] `DONE` **T-031**: Creare CRUD fonti di discovery per progetto (feed RSS/Atom, sitemap/pagine monitorate, ricerche web via SearXNG/Brave/Tavily, segnali automatici da Keyword Gap e GSC)
+  - [x] `DONE` **T-032**: Implementare job periodico di discovery con deduplica rispetto a contenuti già trattati e calcolo punteggio di rilevanza
 
 #### F-014 — Astrazione Provider LLM & Osservabilità
-- **Stato**: `TODO`
+- **Stato**: `DONE`
 - **Obiettivo**: Supportare sia LLM cloud che modelli locali Ollama mantenendo controllo su costi, token e tracciabilità dell'agente.
 - **Criteri di accettazione**:
   - Il sistema può cambiare provider/modello da Settings senza modificare la logica di pipeline.
   - Ogni esecuzione dell'agente mostra log step-by-step nella UI.
 - **Task**:
-  - [ ] `TODO` **T-033**: Implementare layer unificato multi-provider (OpenAI, Gemini, Anthropic e Ollama locale) con limiti configurabili di token/costo
-  - [ ] `TODO` **T-034**: Registrare log step-by-step delle esecuzioni dell'agente e stream stato avanzamento verso la UI
+  - [x] `DONE` **T-033**: Implementare layer unificato multi-provider (OpenAI, Gemini, Anthropic e Ollama locale) con limiti configurabili di token/costo
+  - [x] `DONE` **T-034**: Registrare log step-by-step delle esecuzioni dell'agente e stream stato avanzamento verso la UI
 
 #### F-015 — Template Schede & Pipeline Agente
-- **Stato**: `TODO`
+- **Stato**: `DONE`
 - **Obiettivo**: Generare schede complete, coerenti e ottimizzate SEO partendo dai contenuti scoperti dall'agente.
 - **Criteri di accettazione**:
   - Le schede generate seguono il template configurato e includono meta SEO, JSON-LD e suggerimenti di link interni dai dati dello Spider.
 - **Task**:
-  - [ ] `TODO` **T-035**: Creare sistema di template personalizzabili per le "Schede" (campi strutturati, prompt, schema JSON-LD, formato output)
-  - [ ] `TODO` **T-036**: Implementare pipeline agente `Discover → Research → Drafting` (fetch fonti, estrazione entità, generazione titolo, slug SEO, meta title/description, corpo Markdown/HTML, JSON-LD, tag/categorie e suggerimenti di link interni dai dati dello Spider)
+  - [x] `DONE` **T-035**: Creare sistema di template personalizzabili per le "Schede" (campi strutturati, prompt, schema JSON-LD, formato output)
+  - [x] `DONE` **T-036**: Implementare pipeline agente `Discover → Research → Drafting` (fetch fonti, estrazione entità, generazione titolo, slug SEO, meta title/description, corpo Markdown/HTML, JSON-LD, tag/categorie e suggerimenti di link interni dai dati dello Spider)
 
 #### F-016 — Coda Editoriale & Editor Schede
-- **Stato**: `TODO`
+- **Stato**: `DONE`
 - **Obiettivo**: Offrire controllo editoriale human-in-the-loop (con auto-publish opzionale) prima della pubblicazione online.
 - **Criteri di accettazione**:
   - L'utente può rivedere, modificare in Markdown con anteprima live, verificare le fonti citate e approvare o pubblicare la scheda.
 - **Task**:
-  - [ ] `TODO` **T-037**: Implementare macchina a stati della coda editoriale (`Bozza` → `In Revisione` → `Approvata` → `Pubblicata`) con regola opzionale di auto-publish per fonte
-  - [ ] `TODO` **T-038**: Creare UI coda editoriale con editor Markdown, anteprima live e pannello citazione fonti usate
+  - [x] `DONE` **T-037**: Implementare macchina a stati della coda editoriale (`Bozza` → `In Revisione` → `Approvata` → `Pubblicata`) con regola opzionale di auto-publish per fonte
+  - [x] `DONE` **T-038**: Creare UI coda editoriale con editor Markdown, anteprima live e pannello citazione fonti usate
 
 #### F-017 — Connettori di Pubblicazione v1
-- **Stato**: `TODO`
+- **Stato**: `DONE`
 - **Obiettivo**: Pubblicare le schede approvate direttamente online sui target configurati.
 - **Criteri di accettazione**:
   - Almeno un connettore configurato consente la pubblicazione end-to-end registrando URL pubblico e stato di conferma.
 - **Task**:
-  - [ ] `TODO` **T-039**: Implementare connettore di pubblicazione verso WordPress REST API
-  - [ ] `TODO` **T-040**: Implementare connettore Webhook generico (per n8n/Make/CMS custom) ed export Markdown/Git
+  - [x] `DONE` **T-039**: Implementare connettore di pubblicazione verso WordPress REST API
+  - [x] `DONE` **T-040**: Implementare connettore Webhook generico (per n8n/Make/CMS custom) ed export Markdown/Git
 
 ---
 
 ### Fase 5 — Hardening Homelab & Release GitHub v1.0
 
 #### F-018 — Ottimizzazione Docker, Reverse Proxy & Backup
-- **Stato**: `TODO`
+- **Stato**: `DONE`
 - **Obiettivo**: Rendere lo stack stabile, leggero e sicuro per esecuzione continua 24/7 in homelab.
 - **Criteri di accettazione**:
   - Immagini Docker multi-stage ridotte, esempi reverse proxy testati e script di backup/restore PostgreSQL funzionante.
 - **Task**:
-  - [ ] `TODO` **T-041**: Ottimizzare `Dockerfile` backend e frontend con build multi-stage per ridurre impronta RAM/disco nell'homelab
-  - [ ] `TODO` **T-042**: Aggiungere esempi di configurazione reverse proxy (Traefik/Caddy/Nginx) e script di backup/restore PostgreSQL
+  - [x] `DONE` **T-041**: Ottimizzare `Dockerfile` backend e frontend con build multi-stage per ridurre impronta RAM/disco nell'homelab
+  - [x] `DONE` **T-042**: Aggiungere esempi di configurazione reverse proxy (Traefik/Caddy/Nginx) e script di backup/restore PostgreSQL
 
 #### F-019 — Documentazione & Licenza
-- **Stato**: `TODO`
+- **Stato**: `DONE`
 - **Obiettivo**: Fornire documentazione chiara per installazione, setup OAuth e contributo su GitHub.
 - **Criteri di accettazione**:
   - Un nuovo utente riesce ad avviare l'app in locale/homelab seguendo solo `README.md` e la guida OAuth.
 - **Task**:
-  - [ ] `TODO` **T-043**: Scrivere `README.md` completo con architettura, guida rapida Docker, deploy homelab e descrizione funzionalità
-  - [ ] `TODO` **T-044**: Scrivere guida dedicata alla configurazione Google OAuth (GSC) e aggiungere file `LICENSE`
+  - [x] `DONE` **T-043**: Scrivere `README.md` completo con architettura, guida rapida Docker, deploy homelab e descrizione funzionalità
+  - [x] `DONE` **T-044**: Scrivere guida dedicata alla configurazione Google OAuth (GSC) e aggiungere file `LICENSE`
 
 #### F-020 — Release su GHCR & Tag v1.0.0
-- **Stato**: `TODO`
+- **Stato**: `DONE`
 - **Obiettivo**: Automatizzare il rilascio delle immagini container su GitHub Container Registry e pubblicare la v1.0.0.
 - **Criteri di accettazione**:
   - Il push di un tag semver pubblica le immagini su GHCR e i test end-to-end sullo stack completo passano.
 - **Task**:
-  - [ ] `TODO` **T-045**: Configurare `.github/workflows/release.yml` per build e pubblicazione automatica immagini su GitHub Container Registry (GHCR)
-  - [ ] `TODO` **T-046**: Eseguire test end-to-end su stack Docker completo e pubblicare release `v1.0.0`
+  - [x] `DONE` **T-045**: Configurare `.github/workflows/release.yml` per build e pubblicazione automatica immagini su GitHub Container Registry (GHCR)
+  - [x] `DONE` **T-046**: Eseguire test end-to-end su stack Docker completo e pubblicare release `v1.0.0`
 
 ---
 

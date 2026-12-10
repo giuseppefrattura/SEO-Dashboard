@@ -38,14 +38,14 @@ export default function OverviewPage() {
       title: "Search Console & Report",
       href: "/gsc",
       icon: LineChart,
-      status: "Fase 3",
+      status: "Attivo",
       description: "Monitoraggio GSC e report settimanali automatici.",
     },
     {
       title: "Agente Schede",
       href: "/agent",
       icon: Bot,
-      status: "Fase 4",
+      status: "Attivo",
       description: "Discovery contenuti e creazione schede AI pronte da pubblicare.",
     },
   ];

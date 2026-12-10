@@ -270,8 +270,10 @@ async def run_keyword_gap(
 ) -> KeywordGapAnalysis:
     """Run keyword gap analysis for a completed crawl against up to 3 competitors and/or CSV."""
     rows = (
-        await db.execute(select(CrawledPage).where(CrawledPage.crawl_id == crawl.id))
-    ).scalars().all()
+        (await db.execute(select(CrawledPage).where(CrawledPage.crawl_id == crawl.id)))
+        .scalars()
+        .all()
+    )
     target_pages = [
         {
             "url": r.url,
@@ -289,7 +291,9 @@ async def run_keyword_gap(
     competitor_pages_by_domain: dict[str, list[dict]] = {}
     for raw_domain in competitor_domains[:3]:
         norm = normalize_url(
-            raw_domain if raw_domain.startswith(("http://", "https://")) else f"https://{raw_domain}"
+            raw_domain
+            if raw_domain.startswith(("http://", "https://"))
+            else f"https://{raw_domain}"
         )
         if not norm:
             continue
@@ -316,9 +320,7 @@ async def run_keyword_gap(
         gsc_queries=gsc_queries,
     )
 
-    await db.execute(
-        delete(KeywordGapAnalysis).where(KeywordGapAnalysis.crawl_id == crawl.id)
-    )
+    await db.execute(delete(KeywordGapAnalysis).where(KeywordGapAnalysis.crawl_id == crawl.id))
     record = KeywordGapAnalysis(
         crawl_id=crawl.id,
         client_id=crawl.client_id,

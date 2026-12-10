@@ -114,9 +114,7 @@ async def delete_site(
     site_id: uuid.UUID,
     db: DbSession,
 ) -> Response:
-    result = await db.execute(
-        select(Site).where(Site.id == site_id, Site.client_id == client_id)
-    )
+    result = await db.execute(select(Site).where(Site.id == site_id, Site.client_id == client_id))
     site = result.scalar_one_or_none()
     if site is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Site not found")

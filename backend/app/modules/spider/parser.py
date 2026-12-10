@@ -141,9 +141,7 @@ def parse_html(
 
     images = tree.css("img")
     images_count = len(images)
-    images_missing_alt = sum(
-        1 for img in images if not (img.attributes.get("alt") or "").strip()
-    )
+    images_missing_alt = sum(1 for img in images if not (img.attributes.get("alt") or "").strip())
 
     json_ld_types: list[str] = []
     for script in tree.css('script[type="application/ld+json"]'):

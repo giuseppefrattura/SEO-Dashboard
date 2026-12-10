@@ -207,7 +207,7 @@ def analyze_pages_and_issues(
                     url=url,
                     code="MISSING_CANONICAL",
                     severity="info",
-                    message="Tag <link rel=\"canonical\"> assente",
+                    message='Tag <link rel="canonical"> assente',
                 )
             )
 

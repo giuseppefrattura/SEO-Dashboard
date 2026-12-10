@@ -1,0 +1,15 @@
+# Esempio configurazione Caddy per homelab (HTTPS automatico con Let's Encrypt / DNS challenge)
+seo.homelab.example.com {
+    encode gzip zstd
+
+    @api path /api/*
+    handle @api {
+        reverse_proxy 127.0.0.1:8000 {
+            flush_interval -1
+        }
+    }
+
+    handle {
+        reverse_proxy 127.0.0.1:3000
+    }
+}

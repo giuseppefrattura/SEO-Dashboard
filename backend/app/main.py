@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import auth, clients, health, spider
+from app.api.routes import agent, auth, clients, gsc, health, spider
 from app.api.routes import settings as settings_routes
 from app.core.config import get_settings
 
@@ -29,6 +29,8 @@ def create_app() -> FastAPI:
     application.include_router(clients.router, prefix="/api/v1")
     application.include_router(settings_routes.router, prefix="/api/v1")
     application.include_router(spider.router, prefix="/api/v1")
+    application.include_router(gsc.router, prefix="/api/v1")
+    application.include_router(agent.router, prefix="/api/v1")
 
     return application
 

@@ -3,8 +3,17 @@ import uuid
 
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from arq.connections import RedisSettings
+from sqlalchemy import select
 
 from app.core.config import get_settings
+from app.core.database import async_session_factory
+from app.models.agent import AgentRun
+from app.models.client import Client
+from app.models.gsc import GscConnection
+from app.modules.agent.pipeline import run_agent_pipeline
+from app.modules.gsc.notifications import dispatch_report_notifications
+from app.modules.gsc.reports import generate_weekly_report
+from app.modules.gsc.sync import sync_gsc_metrics
 from app.modules.spider.service import run_crawl_job
 
 logger = logging.getLogger(__name__)
@@ -23,11 +32,88 @@ async def execute_crawl_job(ctx: dict, crawl_id: str) -> str:
     return crawl_id
 
 
+async def execute_agent_run_job(ctx: dict, run_id: str, max_cards: int = 3) -> str:
+    """Execute an autonomous discovery & content drafting run in the ARQ worker."""
+    logger.info("Starting ARQ agent run %s", run_id)
+    await run_agent_pipeline(uuid.UUID(run_id), max_cards=max_cards)
+    return run_id
+
+
+async def sync_all_gsc_job() -> None:
+    """Daily scheduled job syncing Google Search Console metrics for active connections."""
+    async with async_session_factory() as db:
+        conns = (
+            (await db.execute(select(GscConnection).where(GscConnection.sync_enabled.is_(True))))
+            .scalars()
+            .all()
+        )
+        for conn in conns:
+            if not conn.property_url:
+                continue
+            try:
+                rows = await sync_gsc_metrics(db, conn, days=7)
+                logger.info("Synced %s GSC rows for client %s", rows, conn.client_id)
+            except Exception:
+                logger.exception("Failed daily GSC sync for client %s", conn.client_id)
+
+
+async def generate_weekly_reports_job() -> None:
+    """Weekly scheduled job generating reports and dispatching configured notifications."""
+    async with async_session_factory() as db:
+        clients = (await db.execute(select(Client))).scalars().all()
+        for client_obj in clients:
+            try:
+                report = await generate_weekly_report(db, client_obj, use_ai=True)
+                await dispatch_report_notifications(
+                    db,
+                    report,
+                    client_name=client_obj.name,
+                    channels=["telegram", "webhook", "email"],
+                )
+            except Exception:
+                logger.exception("Failed weekly report generation for client %s", client_obj.id)
+
+
+async def run_scheduled_discovery_job() -> None:
+    """Periodic job running content discovery across clients with active sources."""
+    async with async_session_factory() as db:
+        clients = (await db.execute(select(Client))).scalars().all()
+        for client_obj in clients:
+            run = AgentRun(
+                client_id=client_obj.id,
+                status="pending",
+                current_step="queued",
+            )
+            db.add(run)
+            await db.commit()
+            await db.refresh(run)
+            try:
+                await run_agent_pipeline(run.id, max_cards=2)
+            except Exception:
+                logger.exception("Scheduled discovery failed for client %s", client_obj.id)
+
+
 async def on_startup(ctx: dict) -> None:
     scheduler = AsyncIOScheduler(timezone="UTC")
+    scheduler.add_job(sync_all_gsc_job, "cron", hour=3, minute=0, id="daily_gsc_sync")
+    scheduler.add_job(
+        generate_weekly_reports_job,
+        "cron",
+        day_of_week="mon",
+        hour=7,
+        minute=0,
+        id="weekly_gsc_reports",
+    )
+    scheduler.add_job(
+        run_scheduled_discovery_job,
+        "cron",
+        hour="*/12",
+        minute=15,
+        id="periodic_agent_discovery",
+    )
     scheduler.start()
     ctx["scheduler"] = scheduler
-    logger.info("ARQ worker and APScheduler started")
+    logger.info("ARQ worker and APScheduler started with GSC & Agent schedules")
 
 
 async def on_shutdown(ctx: dict) -> None:
@@ -38,7 +124,7 @@ async def on_shutdown(ctx: dict) -> None:
 
 
 class WorkerSettings:
-    functions = [ping_job, execute_crawl_job]
+    functions = [ping_job, execute_crawl_job, execute_agent_run_job]
     on_startup = on_startup
     on_shutdown = on_shutdown
     redis_settings = RedisSettings.from_dsn(get_settings().redis_url)

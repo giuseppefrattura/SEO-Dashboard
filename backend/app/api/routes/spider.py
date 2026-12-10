@@ -265,18 +265,20 @@ async def list_crawl_pages(
     if only_noindex:
         filters.append(CrawledPage.is_noindex.is_(True))
 
-    total = (
-        await db.execute(select(func.count(CrawledPage.id)).where(*filters))
-    ).scalar_one()
+    total = (await db.execute(select(func.count(CrawledPage.id)).where(*filters))).scalar_one()
     rows = (
-        await db.execute(
-            select(CrawledPage)
-            .where(*filters)
-            .order_by(CrawledPage.depth.asc(), CrawledPage.url.asc())
-            .limit(limit)
-            .offset(offset)
+        (
+            await db.execute(
+                select(CrawledPage)
+                .where(*filters)
+                .order_by(CrawledPage.depth.asc(), CrawledPage.url.asc())
+                .limit(limit)
+                .offset(offset)
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
 
     return CrawledPagesListResponse(total=total, items=list(rows))
 
@@ -295,8 +297,10 @@ async def list_crawl_issues(
     await _get_crawl_or_404(crawl_id, db)
 
     all_issues = (
-        await db.execute(select(CrawlIssue).where(CrawlIssue.crawl_id == crawl_id))
-    ).scalars().all()
+        (await db.execute(select(CrawlIssue).where(CrawlIssue.crawl_id == crawl_id)))
+        .scalars()
+        .all()
+    )
 
     counts_by_code: dict[str, int] = {}
     for item in all_issues:
@@ -331,12 +335,16 @@ async def list_duplicate_clusters(
 ) -> list[DuplicateCluster]:
     await _get_crawl_or_404(crawl_id, db)
     rows = (
-        await db.execute(
-            select(DuplicateCluster)
-            .where(DuplicateCluster.crawl_id == crawl_id)
-            .order_by(DuplicateCluster.similarity.desc(), DuplicateCluster.size.desc())
+        (
+            await db.execute(
+                select(DuplicateCluster)
+                .where(DuplicateCluster.crawl_id == crawl_id)
+                .order_by(DuplicateCluster.similarity.desc(), DuplicateCluster.size.desc())
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     return list(rows)
 
 
@@ -395,8 +403,10 @@ async def export_crawl_data(
     rows_data: list[dict] = []
     if section == "pages":
         pages = (
-            await db.execute(select(CrawledPage).where(CrawledPage.crawl_id == crawl_id))
-        ).scalars().all()
+            (await db.execute(select(CrawledPage).where(CrawledPage.crawl_id == crawl_id)))
+            .scalars()
+            .all()
+        )
         rows_data = [
             {
                 "url": p.url,
@@ -423,8 +433,10 @@ async def export_crawl_data(
         ]
     elif section == "issues":
         issues = (
-            await db.execute(select(CrawlIssue).where(CrawlIssue.crawl_id == crawl_id))
-        ).scalars().all()
+            (await db.execute(select(CrawlIssue).where(CrawlIssue.crawl_id == crawl_id)))
+            .scalars()
+            .all()
+        )
         rows_data = [
             {
                 "severity": i.severity,
@@ -436,10 +448,14 @@ async def export_crawl_data(
         ]
     elif section == "duplicates":
         clusters = (
-            await db.execute(
-                select(DuplicateCluster).where(DuplicateCluster.crawl_id == crawl_id)
+            (
+                await db.execute(
+                    select(DuplicateCluster).where(DuplicateCluster.crawl_id == crawl_id)
+                )
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
         rows_data = [
             {
                 "cluster_type": c.cluster_type,
@@ -485,7 +501,5 @@ async def export_crawl_data(
     return Response(
         content=buf.getvalue(),
         media_type="text/csv; charset=utf-8",
-        headers={
-            "Content-Disposition": f'attachment; filename="crawl-{crawl_id}-{section}.csv"'
-        },
+        headers={"Content-Disposition": f'attachment; filename="crawl-{crawl_id}-{section}.csv"'},
     )

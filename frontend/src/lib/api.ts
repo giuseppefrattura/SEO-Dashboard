@@ -162,6 +162,172 @@ export interface KeywordGapAnalysis {
   created_at: string;
 }
 
+export interface GscConnection {
+  id: string;
+  client_id: string;
+  property_url: string | null;
+  available_properties: { site_url: string; permission_level: string }[];
+  sync_enabled: boolean;
+  last_synced_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface GscKpiSummary {
+  clicks: number;
+  impressions: number;
+  ctr: number;
+  position: number;
+}
+
+export interface GscKpiBlock {
+  current: GscKpiSummary;
+  previous: GscKpiSummary;
+  deltas: {
+    clicks_pct: number | null;
+    impressions_pct: number | null;
+    ctr_diff: number;
+    position_diff: number;
+  };
+}
+
+export interface GscOpportunity {
+  opportunity_type: string;
+  query: string;
+  page: string;
+  clicks: number;
+  impressions: number;
+  ctr: number;
+  position: number;
+  expected_ctr: number;
+  potential_clicks: number;
+  recommendation: string;
+}
+
+export interface GscProblem {
+  problem_type: string;
+  severity: "critical" | "warning";
+  entity: string;
+  entity_type: string;
+  prev_clicks: number;
+  cur_clicks: number;
+  prev_impressions: number;
+  cur_impressions: number;
+  delta_clicks_pct: number;
+  message: string;
+}
+
+export interface GscDashboardData {
+  period_start: string;
+  period_end: string;
+  wow: GscKpiBlock;
+  mom: GscKpiBlock;
+  trend: ({ date: string } & GscKpiSummary)[];
+  top_queries: ({ query: string } & GscKpiSummary)[];
+  top_pages: ({ page: string } & GscKpiSummary)[];
+  opportunities: GscOpportunity[];
+  problems: GscProblem[];
+}
+
+export interface WeeklyReport {
+  id: string;
+  client_id: string;
+  period_start: string;
+  period_end: string;
+  previous_start: string;
+  previous_end: string;
+  summary_data: { wow: GscKpiBlock; yoy?: GscKpiBlock | null };
+  opportunities: GscOpportunity[];
+  problems: GscProblem[];
+  ai_executive_summary: string;
+  action_items: string[];
+  markdown_body: string;
+  sent_channels: string[];
+  created_at: string;
+}
+
+export interface DiscoverySource {
+  id: string;
+  client_id: string;
+  name: string;
+  source_type: "rss" | "sitemap" | "web_search" | "spider_gap" | "gsc_opportunities";
+  url_or_query: string;
+  config: Record<string, unknown>;
+  is_active: boolean;
+  auto_publish: boolean;
+  schedule_cron: string | null;
+  last_checked_at: string | null;
+  created_at: string;
+}
+
+export interface CardTemplate {
+  id: string;
+  client_id: string | null;
+  name: string;
+  description: string;
+  schema_type: string;
+  fields_schema: { name: string; type: string }[];
+  prompt_instructions: string;
+  output_format: "markdown" | "html";
+  created_at: string;
+}
+
+export interface AgentRun {
+  id: string;
+  client_id: string;
+  source_id: string | null;
+  template_id: string | null;
+  status: "pending" | "running" | "completed" | "failed";
+  current_step: string;
+  items_discovered: number;
+  cards_created: number;
+  tokens_used: number;
+  estimated_cost_usd: number;
+  logs: { ts: string; step: string; message: string }[];
+  error_message: string | null;
+  started_at: string | null;
+  finished_at: string | null;
+  created_at: string;
+}
+
+export interface ContentCard {
+  id: string;
+  client_id: string;
+  run_id: string | null;
+  source_id: string | null;
+  template_id: string | null;
+  status: "draft" | "in_review" | "approved" | "published";
+  source_fingerprint: string;
+  relevance_score: number;
+  title: string;
+  slug: string;
+  meta_title: string;
+  meta_description: string;
+  structured_fields: Record<string, unknown>;
+  markdown_body: string;
+  html_body: string;
+  json_ld: Record<string, unknown>;
+  tags: string[];
+  categories: string[];
+  citations: { title: string; url: string }[];
+  internal_links: { url: string; title: string; anchor: string }[];
+  published_url: string | null;
+  published_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PublishConnector {
+  id: string;
+  client_id: string;
+  name: string;
+  connector_type: "wordpress" | "webhook" | "markdown_git";
+  endpoint_url: string;
+  config: Record<string, unknown>;
+  is_active: boolean;
+  created_at: string;
+}
+
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 const TOKEN_KEY = "seo_dashboard_token";
 
@@ -370,4 +536,199 @@ export const api = {
     a.remove();
     URL.revokeObjectURL(url);
   },
+
+  // --- GSC & Weekly Reports ---
+  getGscOAuthUrl: (clientId: string, redirectUri?: string) => {
+    const qs = new URLSearchParams({ client_id: clientId });
+    if (redirectUri) qs.set("redirect_uri", redirectUri);
+    return request<{ auth_url: string }>(`/api/v1/gsc/oauth/url?${qs.toString()}`);
+  },
+  completeGscOAuth: (payload: { client_id: string; code: string; redirect_uri?: string }) =>
+    request<GscConnection>("/api/v1/gsc/oauth/callback", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  getGscConnection: (clientId: string) =>
+    request<GscConnection | null>(
+      `/api/v1/gsc/connection?client_id=${encodeURIComponent(clientId)}`
+    ),
+  selectGscProperty: (payload: {
+    client_id: string;
+    property_url: string;
+    sync_enabled?: boolean;
+  }) =>
+    request<GscConnection>("/api/v1/gsc/property", {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    }),
+  syncGsc: (payload: { client_id: string; days?: number }) =>
+    request<{ client_id: string; property_url: string; rows_upserted: number; synced_at: string }>(
+      "/api/v1/gsc/sync",
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }
+    ),
+  getGscDashboard: (clientId: string, days = 28) =>
+    request<GscDashboardData>(
+      `/api/v1/gsc/dashboard?client_id=${encodeURIComponent(clientId)}&days=${days}`
+    ),
+  generateWeeklyReport: (payload: { client_id: string; use_ai?: boolean }) =>
+    request<WeeklyReport>("/api/v1/gsc/reports/generate", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  listWeeklyReports: (clientId: string) =>
+    request<WeeklyReport[]>(`/api/v1/gsc/reports?client_id=${encodeURIComponent(clientId)}`),
+  deleteWeeklyReport: (reportId: string) =>
+    request<void>(`/api/v1/gsc/reports/${reportId}`, { method: "DELETE" }),
+  notifyWeeklyReport: (
+    reportId: string,
+    payload: { channels: string[]; email_to?: string }
+  ) =>
+    request<Record<string, string>>(`/api/v1/gsc/reports/${reportId}/notify`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  downloadReportExport: async (reportId: string, format: "md" | "pdf") => {
+    const token = getStoredToken();
+    const res = await fetch(`${API_BASE}/api/v1/gsc/reports/${reportId}/export?format=${format}`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    if (!res.ok) {
+      throw new Error(`Export report fallito (HTTP ${res.status})`);
+    }
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `seo-report-${reportId}.${format}`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  },
+
+  // --- Autonomous Content Agent ---
+  listSources: (clientId: string) =>
+    request<DiscoverySource[]>(`/api/v1/agent/sources?client_id=${encodeURIComponent(clientId)}`),
+  createSource: (payload: {
+    client_id: string;
+    name: string;
+    source_type: string;
+    url_or_query: string;
+    auto_publish?: boolean;
+  }) =>
+    request<DiscoverySource>("/api/v1/agent/sources", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  updateSource: (
+    sourceId: string,
+    payload: { is_active?: boolean; auto_publish?: boolean; name?: string }
+  ) =>
+    request<DiscoverySource>(`/api/v1/agent/sources/${sourceId}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
+  deleteSource: (sourceId: string) =>
+    request<void>(`/api/v1/agent/sources/${sourceId}`, { method: "DELETE" }),
+
+  listTemplates: (clientId: string) =>
+    request<CardTemplate[]>(`/api/v1/agent/templates?client_id=${encodeURIComponent(clientId)}`),
+  createTemplate: (payload: {
+    client_id?: string | null;
+    name: string;
+    description?: string;
+    schema_type?: string;
+    fields_schema?: { name: string; type: string }[];
+    prompt_instructions?: string;
+  }) =>
+    request<CardTemplate>("/api/v1/agent/templates", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  deleteTemplate: (templateId: string) =>
+    request<void>(`/api/v1/agent/templates/${templateId}`, { method: "DELETE" }),
+
+  startAgentRun: (payload: {
+    client_id: string;
+    source_id?: string | null;
+    template_id?: string | null;
+    max_cards?: number;
+  }) =>
+    request<AgentRun>("/api/v1/agent/runs", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  listAgentRuns: (clientId: string) =>
+    request<AgentRun[]>(`/api/v1/agent/runs?client_id=${encodeURIComponent(clientId)}`),
+  getAgentRunStreamUrl: (runId: string) => {
+    const token = getStoredToken() || "";
+    return `${API_BASE}/api/v1/agent/runs/${runId}/stream?token=${encodeURIComponent(token)}`;
+  },
+
+  listCards: (clientId: string, status?: string) => {
+    const qs = new URLSearchParams({ client_id: clientId });
+    if (status) qs.set("status", status);
+    return request<ContentCard[]>(`/api/v1/agent/cards?${qs.toString()}`);
+  },
+  updateCard: (
+    cardId: string,
+    payload: {
+      status?: ContentCard["status"];
+      title?: string;
+      slug?: string;
+      meta_title?: string;
+      meta_description?: string;
+      markdown_body?: string;
+      tags?: string[];
+    }
+  ) =>
+    request<ContentCard>(`/api/v1/agent/cards/${cardId}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
+  deleteCard: (cardId: string) =>
+    request<void>(`/api/v1/agent/cards/${cardId}`, { method: "DELETE" }),
+  publishCard: (cardId: string, connectorId: string) =>
+    request<{ status: string; published_url: string }>(`/api/v1/agent/cards/${cardId}/publish`, {
+      method: "POST",
+      body: JSON.stringify({ connector_id: connectorId }),
+    }),
+  downloadCardMarkdown: async (cardId: string, slug: string) => {
+    const token = getStoredToken();
+    const res = await fetch(`${API_BASE}/api/v1/agent/cards/${cardId}/export-markdown`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    if (!res.ok) throw new Error(`Export Markdown fallito (HTTP ${res.status})`);
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${slug}.md`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  },
+
+  listConnectors: (clientId: string) =>
+    request<PublishConnector[]>(
+      `/api/v1/agent/connectors?client_id=${encodeURIComponent(clientId)}`
+    ),
+  createConnector: (payload: {
+    client_id: string;
+    name: string;
+    connector_type: "wordpress" | "webhook" | "markdown_git";
+    endpoint_url?: string;
+    config?: Record<string, unknown>;
+    credentials?: Record<string, unknown>;
+  }) =>
+    request<PublishConnector>("/api/v1/agent/connectors", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  deleteConnector: (connectorId: string) =>
+    request<void>(`/api/v1/agent/connectors/${connectorId}`, { method: "DELETE" }),
 };

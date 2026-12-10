@@ -174,9 +174,7 @@ def detect_duplicate_clusters(
             continue
         sorted_members = sorted(members)
         relevant_scores = [
-            score
-            for a, b, score in pair_scores
-            if a in sorted_members and b in sorted_members
+            score for a, b, score in pair_scores if a in sorted_members and b in sorted_members
         ]
         avg_sim = round(sum(relevant_scores) / len(relevant_scores), 4) if relevant_scores else 0.85
         clusters.append(
