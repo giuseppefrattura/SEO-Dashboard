@@ -27,6 +27,7 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+asyncpg://seodashboard:seodashboard@db:5432/seodashboard"
     redis_url: str = "redis://redis:6379/0"
     cors_origins: str = "http://localhost:3000"
+    mcp_enabled: bool = False
 
     @property
     def cors_origin_list(self) -> list[str]:

@@ -149,6 +149,22 @@ SETTING_DEFINITIONS: tuple[SettingDefinition, ...] = (
         description="Endpoint webhook per alert e notifiche automatiche",
         is_secret=True,
     ),
+    # MCP Server
+    SettingDefinition(
+        key="mcp_enabled",
+        category="mcp",
+        label="Server MCP Attivo",
+        description="Abilita o disabilita l'endpoint JSON-RPC/SSE /api/v1/mcp",
+        is_secret=False,
+        default="false",
+    ),
+    SettingDefinition(
+        key="mcp_api_key",
+        category="mcp",
+        label="MCP API Key",
+        description="Chiave segreta per autenticare i client MCP esterni",
+        is_secret=True,
+    ),
 )
 
 DEFINITION_MAP: dict[str, SettingDefinition] = {d.key: d for d in SETTING_DEFINITIONS}

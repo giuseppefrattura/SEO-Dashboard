@@ -1,6 +1,6 @@
 # SEO Dashboard — Documento dei Requisiti & Task
 
-- **Versione target corrente**: `v1.0.0`
+- **Versione target corrente**: `v1.1.0`
 - **Ultimo aggiornamento**: `2026-12-10`
 - **Scopo del documento**: Fonte unica di verità per requisiti funzionali, architetturali e tracciamento dello stato di avanzamento di **SEO Dashboard**. Ogni nuova feature va definita qui prima di passare all'implementazione.
 
@@ -16,6 +16,8 @@
 | Fase 4 — Agente Autonomo di Discovery & Schede | 10 | 10 | 100% | `DONE` |
 | Fase 5 — Hardening Homelab & Release GitHub v1.0 | 6 | 6 | 100% | `DONE` |
 | **Totale v1.0** | **46** | **46** | **100%** | **`DONE`** |
+| Fase 6 — Server MCP Integrato (v1.1) | 6 | 6 | 100% | `DONE` |
+| **Totale Complessivo** | **52** | **52** | **100%** | **`DONE`** |
 
 ---
 
@@ -272,6 +274,27 @@ Per mantenere allineati analisi, pianificazione e codice, ogni nuova funzionalit
 
 ---
 
+### Fase 6 — Server MCP Integrato (v1.1)
+
+#### F-026 — Server MCP Integrato con Attivazione/Disattivazione
+- **Stato**: `DONE`
+- **Target**: `v1.1`
+- **Obiettivo**: Esporre un server Model Context Protocol (MCP) direttamente nell'applicazione per permettere ad assistenti AI e IDE esterni (es. Antigravity, Cursor, Claude Desktop) di interrogare in sicurezza clienti, crawl SEO, dati Search Console, report e schede, con possibilità di attivare o disattivare il servizio a runtime e da configurazione.
+- **Criteri di accettazione**:
+  - Il server MCP può essere attivato o disattivato tramite variabile `.env` (`MCP_ENABLED=false` di default) e tramite toggle nella sezione **Impostazioni** (`mcp_enabled` su `app_settings`); quando disattivato, gli endpoint MCP rifiutano le richieste (`404`/`503`).
+  - L'accesso MCP è protetto tramite `mcp_api_key` dedicata (cifrata su DB) o token JWT valido.
+  - I client MCP possono elencare e invocare i tool di consultazione (e avvio operazioni consentite) su Clienti, SEO Spider, Search Console, Report Settimanali e Coda Editoriale.
+  - La pagina Impostazioni mostra stato attivo/disattivo, toggle di attivazione, generazione/rigenerazione API key MCP e snippet JSON pronto da copiare per i client MCP.
+- **Task**:
+  - [x] `DONE` **T-047**: Aggiungere flag `MCP_ENABLED` in `.env.example` / `Settings` e impostazioni DB `mcp_enabled` (booleano) e `mcp_api_key` (segreto cifrato) con gate runtime sui route MCP
+  - [x] `DONE` **T-048**: Implementare endpoint server MCP (`GET`/`POST /api/v1/mcp` JSON-RPC 2.0 / Streamable HTTP & SSE) con autenticazione tramite `mcp_api_key` o JWT Bearer
+  - [x] `DONE` **T-049**: Esporre i tool MCP per Clienti e SEO Spider (`list_clients`, `list_crawls`, `get_crawl_summary`, `get_crawl_issues`, `get_duplicate_clusters`, `get_keyword_gap`)
+  - [x] `DONE` **T-050**: Esporre i tool MCP per Search Console, Report e Agente (`get_gsc_dashboard`, `get_gsc_opportunities`, `get_gsc_problems`, `list_weekly_reports`, `list_content_cards`)
+  - [x] `DONE` **T-051**: Aggiungere nella UI **Impostazioni** la sezione **Server MCP** con toggle Attiva/Disattiva, stato runtime, rotazione `mcp_api_key` e snippet JSON di configurazione client copiabile
+  - [x] `DONE` **T-052**: Scrivere test backend dedicati per verifica disattivazione (`MCP_ENABLED=false`), autenticazione `mcp_api_key`, discovery `tools/list` e invocazione `tools/call`, aggiornando `README.md`
+
+---
+
 ## 5. Backlog — Nuove Feature Future (`v1.1+`)
 
 Questa sezione raccoglie le idee e le nuove feature proposte dopo la v1.0. Prima di implementare qualsiasi voce qui sotto, completarne i criteri di accettazione e i task `T-XXX` seguendo il processo descritto nella Sezione 3.
@@ -310,12 +333,6 @@ Questa sezione raccoglie le funzionalità aggiuntive emerse dal confronto con al
 - **Stato**: `IDEA`
 - **Target**: `Futuro`
 - **Obiettivo**: Verificare `robots.txt` per i bot AI (`GPTBot`, `ClaudeBot`, `PerplexityBot`), validare la presenza di `llms.txt` e controllare se il sito è citato nei motori AI.
-- **Task**: *(da dettagliare prima dell'implementazione)*
-
-### F-026 — Server MCP Integrato (`IDEA`)
-- **Stato**: `IDEA`
-- **Target**: `Futuro`
-- **Obiettivo**: Esporre un endpoint MCP locale dalla SEO Dashboard così da poter interrogare crawl, dati GSC e schede direttamente da IDE o altri agenti AI.
 - **Task**: *(da dettagliare prima dell'implementazione)*
 
 ### F-027 — Watchdog `robots.txt` / Sitemap / Meta Critici (`IDEA`)

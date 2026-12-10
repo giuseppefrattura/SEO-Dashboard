@@ -327,8 +327,7 @@ def detect_problems(
                     "cur_impressions": cur["impressions"],
                     "delta_clicks_pct": _pct_delta(cur["clicks"], prev["clicks"]) or 0.0,
                     "message": (
-                        f"Posizione peggiorata da {prev['position']:.1f} a "
-                        f"{cur['position']:.1f}."
+                        f"Posizione peggiorata da {prev['position']:.1f} a {cur['position']:.1f}."
                     ),
                 }
             )

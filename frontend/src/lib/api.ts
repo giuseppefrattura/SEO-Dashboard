@@ -328,6 +328,15 @@ export interface PublishConnector {
   created_at: string;
 }
 
+export interface McpStatus {
+  enabled: boolean;
+  env_default: boolean;
+  has_api_key: boolean;
+  endpoint_path: string;
+  protocol_version: string;
+  tools: { name: string; description: string }[];
+}
+
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 const TOKEN_KEY = "seo_dashboard_token";
 
@@ -731,4 +740,16 @@ export const api = {
     }),
   deleteConnector: (connectorId: string) =>
     request<void>(`/api/v1/agent/connectors/${connectorId}`, { method: "DELETE" }),
+
+  // --- MCP Server ---
+  getMcpStatus: () => request<McpStatus>("/api/v1/mcp/status"),
+  toggleMcp: (enabled: boolean) =>
+    request<McpStatus>("/api/v1/mcp/toggle", {
+      method: "PUT",
+      body: JSON.stringify({ enabled }),
+    }),
+  rotateMcpApiKey: () =>
+    request<{ api_key: string; has_api_key: boolean }>("/api/v1/mcp/api-key/rotate", {
+      method: "POST",
+    }),
 };

@@ -57,8 +57,31 @@ Le migrazioni database Alembic vengono eseguite automaticamente all'avvio del se
 | `DATABASE_URL` | Connessione PostgreSQL async (`postgresql+asyncpg://...`) |
 | `REDIS_URL` | Connessione Redis per worker ARQ e streaming SSE |
 | `NEXT_PUBLIC_API_URL` | URL pubblico/locale dell'API raggiungibile dal browser |
+| `MCP_ENABLED` | Abilita di default il server MCP integrato (`false` di default) |
 
-Le chiavi API esterne (OpenAI, Gemini, Anthropic, Ollama URL, Google OAuth, SMTP, Telegram, Webhook) si configurano direttamente dalla pagina **Impostazioni** della UI e vengono cifrate su database.
+Le chiavi API esterne (OpenAI, Gemini, Anthropic, Ollama URL, Google OAuth, SMTP, Telegram, Webhook) e lo stato del Server MCP si configurano direttamente dalla pagina **Impostazioni** della UI e vengono cifrate su database.
+
+---
+
+## Server MCP Integrato
+
+SEO Dashboard include un server **Model Context Protocol (MCP)** opzionale (`/api/v1/mcp`) attivabile/disattivabile a runtime dalla pagina **Impostazioni → Server MCP Integrato** oppure tramite `MCP_ENABLED=true` in `.env`.
+
+1. Attiva il Server MCP dalla UI **Impostazioni** e genera la **MCP API Key**.
+2. Copia lo snippet JSON mostrato in UI nel tuo client MCP (Antigravity, Cursor, Claude Desktop):
+```json
+{
+  "mcpServers": {
+    "seo-dashboard": {
+      "url": "http://localhost:8000/api/v1/mcp",
+      "headers": {
+        "X-MCP-API-Key": "seomcp_..."
+      }
+    }
+  }
+}
+```
+Espone 11 tool read-only su Clienti, SEO Spider (`list_crawls`, `get_crawl_summary`, `get_crawl_issues`, `get_duplicate_clusters`, `get_keyword_gap`), Search Console (`get_gsc_dashboard`, `get_gsc_opportunities`, `get_gsc_problems`), Report (`list_weekly_reports`) e Schede (`list_content_cards`).
 
 ---
 
