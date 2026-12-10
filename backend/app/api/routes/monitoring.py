@@ -40,6 +40,11 @@ from app.modules.monitoring.rank_tracker import (
     get_rank_history_with_delta,
     get_rank_tracker_summary,
 )
+from app.modules.monitoring.umami import (
+    UmamiAPIError,
+    discover_umami_websites,
+    fetch_umami_dashboard,
+)
 from app.modules.monitoring.watchdog import run_watchdog_check
 
 monitoring_router = APIRouter(prefix="/monitoring", tags=["monitoring"])
@@ -183,6 +188,15 @@ class AnalyticsConnectionResponse(BaseModel):
 class AnalyticsSyncRequest(BaseModel):
     connection_id: uuid.UUID
     days: int = Field(default=28, ge=1, le=90)
+
+
+class UmamiDiscoverRequest(BaseModel):
+    client_id: uuid.UUID
+    base_url: str = ""
+    auth_mode: str = Field(default="self_hosted", pattern="^(self_hosted|cloud)$")
+    username: str = ""
+    password: str = ""
+    api_key: str = ""
 
 
 class TrackedKeywordCreate(BaseModel):
@@ -495,6 +509,54 @@ async def get_blended_analytics(
 ) -> dict:
     await _require_client(db, auth_user, client_id, write=False)
     return await compute_blended_analytics(db, client_id, days=days)
+
+
+@analytics_router.post("/umami/discover")
+async def discover_umami_sites_route(
+    payload: UmamiDiscoverRequest,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    auth_user: Annotated[AuthUser, Depends(get_current_auth_user)],
+) -> dict:
+    await _require_client(db, auth_user, payload.client_id, write=True)
+    creds = {
+        "auth_mode": payload.auth_mode,
+        "username": payload.username.strip(),
+        "password": payload.password,
+        "api_key": payload.api_key.strip(),
+    }
+    try:
+        websites = await discover_umami_websites(payload.base_url.strip(), creds)
+    except (UmamiAPIError, httpx.HTTPError, ValueError) as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=f"Umami discovery failed: {exc}",
+        ) from exc
+    return {"websites": websites}
+
+
+@analytics_router.get("/umami/dashboard")
+async def get_umami_dashboard_route(
+    connection_id: Annotated[uuid.UUID, Query()],
+    db: Annotated[AsyncSession, Depends(get_db)],
+    auth_user: Annotated[AuthUser, Depends(get_current_auth_user)],
+    days: Annotated[int, Query(ge=1, le=90)] = 28,
+) -> dict:
+    conn = (
+        await db.execute(select(AnalyticsConnection).where(AnalyticsConnection.id == connection_id))
+    ).scalar_one_or_none()
+    if conn is None or conn.provider != "umami":
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Umami connection not found",
+        )
+    await assert_client_access(db, auth_user, conn.client_id, write=False)
+    try:
+        return await fetch_umami_dashboard(db, conn, days=days)
+    except (UmamiAPIError, httpx.HTTPError, ValueError) as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=f"Umami dashboard failed: {exc}",
+        ) from exc
 
 
 # ---------------------------------------------------------------------------

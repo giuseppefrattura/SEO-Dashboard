@@ -3,10 +3,308 @@
 @tailwind utilities;
 
 :root {
+  color-scheme: light dark;
+
+  --surface-canvas-light: #f8fafc;
+  --surface-canvas-dark: #0b1120;
+  --surface-card-light: #ffffff;
+  --surface-card-dark: #111827;
+  --surface-subtle-light: #f8fafc;
+  --surface-subtle-dark: #1e293b;
+  --border-default-light: #e2e8f0;
+  --border-default-dark: #1f2937;
+  --border-strong-light: #cbd5e1;
+  --border-strong-dark: #334155;
+  --text-primary-light: #0f172a;
+  --text-primary-dark: #f1f5f9;
+  --text-secondary-light: #334155;
+  --text-secondary-dark: #cbd5e1;
+  --text-muted-light: #64748b;
+  --text-muted-dark: #94a3b8;
+  --accent-light: #4f46e5;
+  --accent-dark: #818cf8;
+  --scrollbar-track-light: #f1f5f9;
+  --scrollbar-track-dark: #0f172a;
+  --scrollbar-thumb-light: #94a3b8;
+  --scrollbar-thumb-dark: #475569;
+
+  --surface-canvas: var(--surface-canvas-light);
+  --surface-card: var(--surface-card-light);
+  --surface-subtle: var(--surface-subtle-light);
+  --border-default: var(--border-default-light);
+  --border-strong: var(--border-strong-light);
+  --text-primary: var(--text-primary-light);
+  --text-secondary: var(--text-secondary-light);
+  --text-muted: var(--text-muted-light);
+  --accent-color: var(--accent-light);
+  --scrollbar-track: var(--scrollbar-track-light);
+  --scrollbar-thumb: var(--scrollbar-thumb-light);
+
+  accent-color: var(--accent-color);
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) {
+  color-scheme: dark;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="light"]) {
   color-scheme: light;
 }
 
+@media (prefers-color-scheme: dark) {
+  :root {
+    --surface-canvas: var(--surface-canvas-dark);
+    --surface-card: var(--surface-card-dark);
+    --surface-subtle: var(--surface-subtle-dark);
+    --border-default: var(--border-default-dark);
+    --border-strong: var(--border-strong-dark);
+    --text-primary: var(--text-primary-dark);
+    --text-secondary: var(--text-secondary-dark);
+    --text-muted: var(--text-muted-dark);
+    --accent-color: var(--accent-dark);
+    --scrollbar-track: var(--scrollbar-track-dark);
+    --scrollbar-thumb: var(--scrollbar-thumb-dark);
+  }
+}
+
+@supports (color: light-dark(white, black)) {
+  :root {
+    --surface-canvas: light-dark(var(--surface-canvas-light), var(--surface-canvas-dark));
+    --surface-card: light-dark(var(--surface-card-light), var(--surface-card-dark));
+    --surface-subtle: light-dark(var(--surface-subtle-light), var(--surface-subtle-dark));
+    --border-default: light-dark(var(--border-default-light), var(--border-default-dark));
+    --border-strong: light-dark(var(--border-strong-light), var(--border-strong-dark));
+    --text-primary: light-dark(var(--text-primary-light), var(--text-primary-dark));
+    --text-secondary: light-dark(var(--text-secondary-light), var(--text-secondary-dark));
+    --text-muted: light-dark(var(--text-muted-light), var(--text-muted-dark));
+    --accent-color: light-dark(var(--accent-light), var(--accent-dark));
+    --scrollbar-track: light-dark(var(--scrollbar-track-light), var(--scrollbar-track-dark));
+    --scrollbar-thumb: light-dark(var(--scrollbar-thumb-light), var(--scrollbar-thumb-dark));
+  }
+}
+
+@supports not (scrollbar-color: auto) {
+  :root::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  :root::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+  }
+  :root::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
+}
+
 body {
-  background-color: #f8fafc;
-  color: #0f172a;
+  background-color: var(--surface-canvas);
+  color: var(--text-primary);
+}
+
+.public-report-light {
+  color-scheme: light;
+}
+
+/* Dark theme utility mapping when dark scheme is active via override OR OS preference */
+@media (prefers-color-scheme: dark) {
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .bg-white:not(.public-report-light *),
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .bg-white\/90:not(.public-report-light *) {
+    background-color: #111827 !important;
+  }
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .bg-slate-50:not(.public-report-light),
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .bg-slate-50\/50:not(.public-report-light *) {
+    background-color: #0b1120 !important;
+  }
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .bg-slate-100:not(.public-report-light *) {
+    background-color: #1e293b !important;
+  }
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .border-slate-200:not(.public-report-light *),
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .border-slate-100:not(.public-report-light *) {
+    border-color: #1f2937 !important;
+  }
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .border-slate-300:not(.public-report-light *) {
+    border-color: #334155 !important;
+  }
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .divide-slate-100:not(.public-report-light *) > :not([hidden]) ~ :not([hidden]),
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .divide-slate-200:not(.public-report-light *) > :not([hidden]) ~ :not([hidden]) {
+    border-color: #1f2937 !important;
+  }
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .text-slate-900:not(.public-report-light *) {
+    color: #f1f5f9 !important;
+  }
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .text-slate-800:not(.public-report-light *) {
+    color: #e2e8f0 !important;
+  }
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .text-slate-700:not(.public-report-light *) {
+    color: #cbd5e1 !important;
+  }
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .text-slate-600:not(.public-report-light *) {
+    color: #94a3b8 !important;
+  }
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .text-slate-500:not(.public-report-light *) {
+    color: #94a3b8 !important;
+  }
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .bg-indigo-50:not(.public-report-light *),
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .bg-indigo-50\/40:not(.public-report-light *),
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .bg-indigo-50\/70:not(.public-report-light *) {
+    background-color: rgba(79, 70, 229, 0.18) !important;
+  }
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .text-indigo-700:not(.public-report-light *),
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .text-indigo-900:not(.public-report-light *) {
+    color: #a5b4fc !important;
+  }
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .border-indigo-200:not(.public-report-light *),
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .border-indigo-300:not(.public-report-light *) {
+    border-color: rgba(129, 140, 248, 0.35) !important;
+  }
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .bg-emerald-50:not(.public-report-light *),
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .bg-emerald-50\/50:not(.public-report-light *) {
+    background-color: rgba(16, 185, 129, 0.14) !important;
+  }
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .text-emerald-700:not(.public-report-light *),
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .text-emerald-800:not(.public-report-light *) {
+    color: #6ee7b7 !important;
+  }
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .bg-rose-50:not(.public-report-light *),
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .bg-rose-50\/40:not(.public-report-light *),
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .bg-rose-50\/60:not(.public-report-light *) {
+    background-color: rgba(244, 63, 94, 0.14) !important;
+  }
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .text-rose-700:not(.public-report-light *),
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .text-rose-800:not(.public-report-light *) {
+    color: #fda4af !important;
+  }
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .bg-amber-50:not(.public-report-light *) {
+    background-color: rgba(245, 158, 11, 0.14) !important;
+  }
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .text-amber-700:not(.public-report-light *),
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .text-amber-800:not(.public-report-light *),
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .text-amber-900:not(.public-report-light *) {
+    color: #fcd34d !important;
+  }
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .bg-sky-50:not(.public-report-light *) {
+    background-color: rgba(14, 165, 233, 0.14) !important;
+  }
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .text-sky-700:not(.public-report-light *) {
+    color: #7dd3fc !important;
+  }
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) input:not([type="checkbox"]):not([type="radio"]):not(.public-report-light *),
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) select:not(.public-report-light *),
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) textarea:not(.public-report-light *) {
+    background-color: #0f172a !important;
+    color: #f1f5f9 !important;
+    border-color: #334155 !important;
+  }
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .recharts-cartesian-grid line {
+    stroke: #1e293b !important;
+  }
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .recharts-text {
+    fill: #94a3b8 !important;
+  }
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .recharts-default-tooltip {
+    background-color: #0f172a !important;
+    border-color: #334155 !important;
+    color: #f1f5f9 !important;
+  }
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .bg-white:not(.public-report-light *),
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .bg-white\/90:not(.public-report-light *) {
+  background-color: #111827 !important;
+}
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .bg-slate-50:not(.public-report-light),
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .bg-slate-50\/50:not(.public-report-light *) {
+  background-color: #0b1120 !important;
+}
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .bg-slate-100:not(.public-report-light *) {
+  background-color: #1e293b !important;
+}
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .border-slate-200:not(.public-report-light *),
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .border-slate-100:not(.public-report-light *) {
+  border-color: #1f2937 !important;
+}
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .border-slate-300:not(.public-report-light *) {
+  border-color: #334155 !important;
+}
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .divide-slate-100:not(.public-report-light *) > :not([hidden]) ~ :not([hidden]),
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .divide-slate-200:not(.public-report-light *) > :not([hidden]) ~ :not([hidden]) {
+  border-color: #1f2937 !important;
+}
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .text-slate-900:not(.public-report-light *) {
+  color: #f1f5f9 !important;
+}
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .text-slate-800:not(.public-report-light *) {
+  color: #e2e8f0 !important;
+}
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .text-slate-700:not(.public-report-light *) {
+  color: #cbd5e1 !important;
+}
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .text-slate-600:not(.public-report-light *) {
+  color: #94a3b8 !important;
+}
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .text-slate-500:not(.public-report-light *) {
+  color: #94a3b8 !important;
+}
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .bg-indigo-50:not(.public-report-light *),
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .bg-indigo-50\/40:not(.public-report-light *),
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .bg-indigo-50\/70:not(.public-report-light *) {
+  background-color: rgba(79, 70, 229, 0.18) !important;
+}
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .text-indigo-700:not(.public-report-light *),
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .text-indigo-900:not(.public-report-light *) {
+  color: #a5b4fc !important;
+}
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .border-indigo-200:not(.public-report-light *),
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .border-indigo-300:not(.public-report-light *) {
+  border-color: rgba(129, 140, 248, 0.35) !important;
+}
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .bg-emerald-50:not(.public-report-light *),
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .bg-emerald-50\/50:not(.public-report-light *) {
+  background-color: rgba(16, 185, 129, 0.14) !important;
+}
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .text-emerald-700:not(.public-report-light *),
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .text-emerald-800:not(.public-report-light *) {
+  color: #6ee7b7 !important;
+}
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .bg-rose-50:not(.public-report-light *),
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .bg-rose-50\/40:not(.public-report-light *),
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .bg-rose-50\/60:not(.public-report-light *) {
+  background-color: rgba(244, 63, 94, 0.14) !important;
+}
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .text-rose-700:not(.public-report-light *),
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .text-rose-800:not(.public-report-light *) {
+  color: #fda4af !important;
+}
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .bg-amber-50:not(.public-report-light *) {
+  background-color: rgba(245, 158, 11, 0.14) !important;
+}
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .text-amber-700:not(.public-report-light *),
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .text-amber-800:not(.public-report-light *),
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .text-amber-900:not(.public-report-light *) {
+  color: #fcd34d !important;
+}
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .bg-sky-50:not(.public-report-light *) {
+  background-color: rgba(14, 165, 233, 0.14) !important;
+}
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .text-sky-700:not(.public-report-light *) {
+  color: #7dd3fc !important;
+}
+:root:has(> head > meta[name="color-scheme"][content="dark"]) input:not([type="checkbox"]):not([type="radio"]):not(.public-report-light *),
+:root:has(> head > meta[name="color-scheme"][content="dark"]) select:not(.public-report-light *),
+:root:has(> head > meta[name="color-scheme"][content="dark"]) textarea:not(.public-report-light *) {
+  background-color: #0f172a !important;
+  color: #f1f5f9 !important;
+  border-color: #334155 !important;
+}
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .recharts-cartesian-grid line {
+  stroke: #1e293b !important;
+}
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .recharts-text {
+  fill: #94a3b8 !important;
+}
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .recharts-default-tooltip {
+  background-color: #0f172a !important;
+  border-color: #334155 !important;
+  color: #f1f5f9 !important;
 }

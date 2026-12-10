@@ -14,11 +14,14 @@ import {
   LayoutDashboard,
   LineChart,
   LogOut,
+  Moon,
   Settings,
+  Sun,
   Users,
 } from "lucide-react";
 import { api, clearStoredToken, getStoredToken } from "@/lib/api";
 import { ClientProvider, useClients } from "@/components/ClientContext";
+import { ThemeProvider, useTheme } from "@/components/ThemeContext";
 
 const NAV_ITEMS = [
   { href: "/", label: "Overview", icon: LayoutDashboard },
@@ -37,6 +40,7 @@ function ShellInner({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { clients, activeClientId, setActiveClientId } = useClients();
+  const { resolvedTheme, toggleQuick } = useTheme();
   const [username, setUsername] = useState<string | null>(null);
   const [checkingAuth, setCheckingAuth] = useState(true);
 
@@ -117,10 +121,27 @@ function ShellInner({ children }: { children: React.ReactNode }) {
           })}
         </nav>
 
-        <div className="border-t border-slate-200 p-3">
-          <div className="mb-2 px-2 text-xs text-slate-500">
+        <div className="space-y-1.5 border-t border-slate-200 p-3">
+          <div className="mb-1 px-2 text-xs text-slate-500">
             Utente: <span className="font-medium text-slate-700">{username || "admin"}</span>
           </div>
+          <button
+            type="button"
+            onClick={toggleQuick}
+            aria-label={
+              resolvedTheme === "dark" ? "Passa al tema chiaro" : "Passa al tema scuro"
+            }
+            className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
+          >
+            <span className="flex items-center gap-2">
+              {resolvedTheme === "dark" ? (
+                <Sun className="h-4 w-4 text-amber-400" />
+              ) : (
+                <Moon className="h-4 w-4 text-indigo-600" />
+              )}
+              {resolvedTheme === "dark" ? "Tema Chiaro" : "Tema Scuro"}
+            </span>
+          </button>
           <button
             type="button"
             onClick={handleLogout}
@@ -171,8 +192,10 @@ function ShellInner({ children }: { children: React.ReactNode }) {
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
-    <ClientProvider>
-      <ShellInner>{children}</ShellInner>
-    </ClientProvider>
+    <ThemeProvider>
+      <ClientProvider>
+        <ShellInner>{children}</ShellInner>
+      </ClientProvider>
+    </ThemeProvider>
   );
 }

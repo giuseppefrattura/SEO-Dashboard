@@ -100,6 +100,13 @@ Dalla pagina **AI Auto-Fix** (`/autofix`) o direttamente dai pulsanti **Fix AI**
 
 ---
 
+## Tema Chiaro/Scuro & Integrazione Umami
+
+- **Tema Chiaro / Scuro**: di default SEO Dashboard segue la preferenza del sistema operativo (`color-scheme: light dark`), con toggle rapido nella sidebar e selettore esplicito **Sistema / Chiaro / Scuro** in **Impostazioni → Aspetto & Tema**.
+- **Umami (`umami-software/umami`)**: in **Analytics & SERP → Umami Analytics** supporta sia **Umami Self-Hosted** (URL + `username` + `password` con login/refresh JWT automatico) sia **Umami Cloud** (API Key), con autodiscovery dei siti (`/api/websites`), visitatori attivi live, grafico trend e breakdown (pagine, referrer, paesi, dispositivi e browser).
+
+---
+
 ## Deploy in Homelab & Backup
 
 - **Reverse Proxy**: esempi pronti in [`deploy/reverse-proxy/`](deploy/reverse-proxy/) per **Caddy**, **Traefik** e **Nginx** (con `proxy_buffering off` per gli stream SSE).

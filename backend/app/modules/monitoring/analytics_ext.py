@@ -11,9 +11,10 @@ import httpx
 from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.security import decrypt_value
+from app.core.security import decrypt_value, encrypt_value
 from app.models.gsc import GscMetric
 from app.models.monitoring import AnalyticsConnection, AnalyticsMetric
+from app.modules.monitoring.umami import fetch_umami_page_metrics
 
 
 def _normalize_page_path(raw: str) -> str:
@@ -120,38 +121,9 @@ async def _fetch_umami_rows(
     creds: dict,
     start_date: date,
     end_date: date,
-) -> list[dict]:
-    """Fetch page metrics from Umami REST API (/api/websites/{id}/metrics)."""
-    base_url = (conn.base_url or "https://api.umami.is").rstrip("/")
-    token = creds.get("api_key") or creds.get("token") or ""
-    headers = {"Authorization": f"Bearer {token}", "x-umami-api-key": token}
-    start_ms = int(datetime.combine(start_date, datetime.min.time(), tzinfo=UTC).timestamp() * 1000)
-    end_ms = int(datetime.combine(end_date, datetime.max.time(), tzinfo=UTC).timestamp() * 1000)
-
-    resp = await client.get(
-        f"{base_url}/api/websites/{conn.site_identifier}/metrics",
-        headers=headers,
-        params={"startAt": start_ms, "endAt": end_ms, "type": "url", "limit": 100},
-    )
-    resp.raise_for_status()
-    payload = resp.json()
-    items = payload if isinstance(payload, list) else payload.get("data", [])
-    rows: list[dict] = []
-    for item in items:
-        page = str(item.get("x") or item.get("url") or "/")
-        visits = int(item.get("y") or item.get("visitors") or 0)
-        pageviews = int(item.get("pageviews") or visits)
-        rows.append(
-            {
-                "date": end_date,
-                "page": _normalize_page_path(page),
-                "sessions": visits,
-                "pageviews": pageviews,
-                "conversions": int(item.get("conversions", 0) or 0),
-                "bounce_rate": float(item.get("bounceRate", 0.0) or 0.0),
-            }
-        )
-    return rows
+) -> tuple[list[dict], dict]:
+    """Fetch page metrics from Umami REST API supporting Self-Hosted JWT & Cloud API key."""
+    return await fetch_umami_page_metrics(client, conn, creds, start_date, end_date)
 
 
 async def _fetch_ga4_rows(
@@ -226,7 +198,13 @@ async def sync_analytics_connection(
         if connection.provider == "plausible":
             rows = await _fetch_plausible_rows(client, connection, creds, start_date, end_date)
         elif connection.provider == "umami":
-            rows = await _fetch_umami_rows(client, connection, creds, start_date, end_date)
+            rows, updated_creds = await _fetch_umami_rows(
+                client, connection, creds, start_date, end_date
+            )
+            if updated_creds.get("cached_token") and updated_creds.get("cached_token") != creds.get(
+                "cached_token"
+            ):
+                connection.encrypted_credentials = encrypt_value(json.dumps(updated_creds))
         elif connection.provider == "ga4":
             rows = await _fetch_ga4_rows(client, connection, creds, start_date, end_date)
         else:

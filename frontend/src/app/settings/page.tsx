@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { CheckCircle2, Copy, KeyRound, Plus, Power, RefreshCw, Save, Server, Trash2, Users } from "lucide-react";
+import { CheckCircle2, Copy, KeyRound, Monitor, Moon, Plus, Power, RefreshCw, Save, Server, Sun, Trash2, Users } from "lucide-react";
 import { api, AppUser, Client, McpStatus, SettingItem } from "@/lib/api";
+import { ThemePreference, useTheme } from "@/components/ThemeContext";
 
 const CATEGORY_LABELS: Record<string, string> = {
   llm: "Provider AI & LLM",
@@ -13,6 +14,7 @@ const CATEGORY_LABELS: Record<string, string> = {
 };
 
 export default function SettingsPage() {
+  const { preference, systemTheme, setPreference } = useTheme();
   const [items, setItems] = useState<SettingItem[]>([]);
   const [formValues, setFormValues] = useState<Record<string, string>>({});
   const [mcpStatus, setMcpStatus] = useState<McpStatus | null>(null);
@@ -235,6 +237,69 @@ export default function SettingsPage() {
         </div>
       ) : (
         <>
+          <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+            <div className="border-b border-slate-100 pb-4">
+              <h2 className="text-base font-semibold text-slate-900">Aspetto &amp; Tema</h2>
+              <p className="text-xs text-slate-500">
+                Di default la dashboard segue la preferenza del tuo sistema operativo, oppure puoi
+                fissare il tema chiaro o scuro.
+              </p>
+            </div>
+            <div className="mt-4 grid gap-3 sm:grid-cols-3">
+              {(
+                [
+                  {
+                    value: "system",
+                    label: "Sistema",
+                    sub: `Attualmente ${systemTheme === "dark" ? "scuro" : "chiaro"}`,
+                    Icon: Monitor,
+                  },
+                  {
+                    value: "light",
+                    label: "Chiaro",
+                    sub: "Sfondo chiaro ad alta leggibilità",
+                    Icon: Sun,
+                  },
+                  {
+                    value: "dark",
+                    label: "Scuro",
+                    sub: "Sfondo dark ottimizzato per homelab",
+                    Icon: Moon,
+                  },
+                ] as {
+                  value: ThemePreference;
+                  label: string;
+                  sub: string;
+                  Icon: React.ComponentType<{ className?: string }>;
+                }[]
+              ).map(({ value, label, sub, Icon }) => {
+                const active = preference === value;
+                return (
+                  <button
+                    key={value}
+                    type="button"
+                    onClick={() => setPreference(value)}
+                    className={`flex items-start gap-3 rounded-xl border p-3.5 text-left transition-colors ${
+                      active
+                        ? "border-indigo-400 bg-indigo-50"
+                        : "border-slate-200 hover:bg-slate-50"
+                    }`}
+                  >
+                    <Icon
+                      className={`mt-0.5 h-4 w-4 shrink-0 ${
+                        active ? "text-indigo-700" : "text-slate-500"
+                      }`}
+                    />
+                    <div>
+                      <p className="text-xs font-semibold text-slate-900">{label}</p>
+                      <p className="mt-0.5 text-[11px] text-slate-500">{sub}</p>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+
           <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
               <div className="flex items-center gap-2.5">

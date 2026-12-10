@@ -1,6 +1,6 @@
 # SEO Dashboard — Documento dei Requisiti & Task
 
-- **Versione target corrente**: `v1.2.0`
+- **Versione target corrente**: `v1.3.0`
 - **Ultimo aggiornamento**: `2026-12-10`
 - **Scopo del documento**: Fonte unica di verità per requisiti funzionali, architetturali e tracciamento dello stato di avanzamento di **SEO Dashboard**. Ogni nuova feature va definita qui prima di passare all'implementazione.
 
@@ -21,7 +21,8 @@
 | Fase 8 — Monitoring, AI Visibility & White-Label (v1.1) | 8 | 8 | 100% | `DONE` |
 | Fase 9 — Analytics Esterni & SERP Rank Tracker (v1.1) | 7 | 7 | 100% | `DONE` |
 | Fase 10 — AI Auto-Fix su GitHub (v1.2) | 8 | 8 | 100% | `DONE` |
-| **Totale Complessivo** | **81** | **81** | **100%** | **`DONE`** |
+| Fase 11 — Dark Mode & Integrazione Umami (v1.3) | 8 | 8 | 100% | `DONE` |
+| **Totale Complessivo** | **89** | **89** | **100%** | **`DONE`** |
 
 ---
 
@@ -430,9 +431,41 @@ Per mantenere allineati analisi, pianificazione e codice, ogni nuova funzionalit
 
 ---
 
-## 5. Backlog — Nuove Feature Future (`v1.2+`)
+### Fase 11 — Dark Mode & Integrazione Umami (`v1.3`)
 
-Questa sezione raccoglie eventuali nuove proposte successive alla `v1.2`. Prima di implementare qualsiasi voce, completarne criteri di accettazione e task `T-XXX` seguendo la Sezione 3.
+#### F-033 — Tema Chiaro / Scuro con Preferenza di Sistema
+- **Stato**: `DONE`
+- **Target**: `v1.3`
+- **Obiettivo**: Supportare tema chiaro e scuro su tutta la dashboard seguendo il tema di sistema di default, con toggle rapido nella sidebar e selettore Sistema / Chiaro / Scuro in Impostazioni (senza flash FOUC e con adattamento dei grafici Recharts).
+- **Criteri di accettazione**:
+  - `<meta name="color-scheme" content="light dark">` e CSS custom properties + `light-dark()` applicati a tutte le superfici, badge e controlli della dashboard.
+  - Il toggle rapido nella sidebar alterna il tema e rimuove l'override quando torna a coincidere con la preferenza OS.
+  - La pagina Impostazioni espone il selettore esplicito Sistema / Chiaro / Scuro persistito in `localStorage`.
+- **Task**:
+  - [x] `DONE` **T-082**: Configurare `<meta name="color-scheme">`, script anti-FOUC in `layout.tsx`, `ThemeContext.tsx` e token light/dark in `globals.css`
+  - [x] `DONE` **T-083**: Aggiungere toggle rapido in `AppShell.tsx` e selettore a 3 stati Sistema/Chiaro/Scuro in `settings/page.tsx`
+  - [x] `DONE` **T-084**: Adattare grafici Recharts, Diff Viewer e report pubblici condivisi (`/share/report/[token]`) al sistema di temi
+
+#### F-034 — Integrazione Umami Self-Hosted & Cloud Completa
+- **Stato**: `DONE`
+- **Target**: `v1.3`
+- **Obiettivo**: Supportare completamente `umami-software/umami` sia self-hosted (URL + username + password con login/refresh JWT automatico) sia Cloud (API Key), con autodiscovery siti (`/api/websites`), metriche real-time, trend pageviews/sessioni, breakdown (pagine, referrer, paesi, dispositivi, browser) e vista blended GSC.
+- **Criteri di accettazione**:
+  - L'utente può fare autodiscovery dei siti Umami configurati e collegarli con 1 click per cliente.
+  - L'autenticazione self-hosted esegue login `POST /api/auth/login` e rinnova automaticamente il token JWT in caso di 401.
+  - La UI `/analytics` espone una tab dedicata **Umami Analytics** con visitatori attivi live, KPI con delta, grafico trend e top breakdown.
+- **Task**:
+  - [x] `DONE` **T-085**: Implementare modulo `umami.py` (auth JWT self-hosted + API key Cloud, autodiscovery `/websites`, dashboard live/stats/pageviews/metrics) e aggiornare `analytics_ext.py`
+  - [x] `DONE` **T-086**: Aggiungere endpoint `POST /api/v1/analytics/umami/discover` e `GET /api/v1/analytics/umami/dashboard` in `monitoring.py`
+  - [x] `DONE` **T-087**: Aggiornare `frontend/src/lib/api.ts` e aggiungere la tab **Umami Analytics** completa in `/analytics`
+  - [x] `DONE` **T-088**: Scrivere suite di test `test_umami.py` con mock completo Umami v2 self-hosted & Cloud
+  - [x] `DONE` **T-089**: Verificare `ruff`, `pytest`, `npm run lint`, `npm run build` e aggiornare `README.md`
+
+---
+
+## 5. Backlog — Nuove Feature Future (`v1.3+`)
+
+Questa sezione raccoglie eventuali nuove proposte successive alla `v1.3`. Prima di implementare qualsiasi voce, completarne criteri di accettazione e task `T-XXX` seguendo la Sezione 3.
 
 *(Nessuna feature in coda al momento)*
 

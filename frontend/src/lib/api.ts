@@ -541,6 +541,37 @@ export interface GitHubRepoConnection {
   updated_at: string;
 }
 
+export interface UmamiWebsite {
+  id: string;
+  name: string;
+  domain: string;
+  share_id: string | null;
+}
+
+export interface UmamiDashboardData {
+  connection_id: string;
+  website_id: string;
+  days: number;
+  active_visitors: number;
+  stats: {
+    pageviews: number;
+    pageviews_prev: number;
+    visitors: number;
+    visitors_prev: number;
+    visits: number;
+    visits_prev: number;
+    bounces: number;
+    bounce_rate_pct: number;
+    avg_visit_seconds: number;
+  };
+  timeseries: { date: string; pageviews: number; sessions: number }[];
+  top_pages: { name: string; value: number }[];
+  top_referrers: { name: string; value: number }[];
+  top_countries: { name: string; value: number }[];
+  top_devices: { name: string; value: number }[];
+  top_browsers: { name: string; value: number }[];
+}
+
 export interface AutoFixJob {
   id: string;
   client_id: string;
@@ -1203,4 +1234,22 @@ export const api = {
     request<AutoFixJob>(`/api/v1/autofix/jobs/${jobId}/close`, { method: "POST" }),
   revertAutofixJob: (jobId: string) =>
     request<AutoFixJob>(`/api/v1/autofix/jobs/${jobId}/revert`, { method: "POST" }),
+
+  // --- Umami Dedicated ---
+  discoverUmamiWebsites: (payload: {
+    client_id: string;
+    base_url: string;
+    auth_mode: "self_hosted" | "cloud";
+    username?: string;
+    password?: string;
+    api_key?: string;
+  }) =>
+    request<{ websites: UmamiWebsite[] }>("/api/v1/analytics/umami/discover", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  getUmamiDashboard: (connectionId: string, days = 28) =>
+    request<UmamiDashboardData>(
+      `/api/v1/analytics/umami/dashboard?connection_id=${encodeURIComponent(connectionId)}&days=${days}`
+    ),
 };

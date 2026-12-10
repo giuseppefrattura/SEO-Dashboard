@@ -50,7 +50,7 @@ export default function PublicSharedReportPage() {
   const cwv = report.summary_data?.cwv;
 
   return (
-    <div className="min-h-screen bg-slate-50 py-10 px-4 text-slate-900">
+    <div className="public-report-light min-h-screen bg-slate-50 py-10 px-4 text-slate-900">
       <div className="mx-auto max-w-4xl space-y-6">
         <header
           className="flex flex-wrap items-center justify-between gap-4 rounded-2xl p-6 text-white shadow-sm"
