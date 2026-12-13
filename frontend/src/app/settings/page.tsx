@@ -135,7 +135,9 @@ export default function SettingsPage() {
     }
   };
 
-  const apiBase = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+  const apiBase =
+    (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/$/, "") ||
+    (typeof window !== "undefined" ? window.location.origin : "http://localhost:8000");
   const mcpSnippet = JSON.stringify(
     {
       mcpServers: {

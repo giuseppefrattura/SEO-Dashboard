@@ -597,7 +597,7 @@ export interface AutoFixJob {
   updated_at: string;
 }
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+const API_BASE = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/$/, "");
 const TOKEN_KEY = "seo_dashboard_token";
 
 export function getStoredToken(): string | null {

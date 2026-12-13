@@ -109,6 +109,7 @@ Dalla pagina **AI Auto-Fix** (`/autofix`) o direttamente dai pulsanti **Fix AI**
 
 ## Deploy in Homelab & Backup
 
+- **Deploy Automatico su Server (`x64.giuseppefrattura.it`)**: guida completa per GitHub Actions (`GHCR` + `SSH` + Cloudflare Tunnel) in [`docs/DEPLOY_X64.md`](docs/DEPLOY_X64.md) con [`docker-compose.prod.yml`](docker-compose.prod.yml).
 - **Reverse Proxy**: esempi pronti in [`deploy/reverse-proxy/`](deploy/reverse-proxy/) per **Caddy**, **Traefik** e **Nginx** (con `proxy_buffering off` per gli stream SSE).
 - **Backup & Restore PostgreSQL**:
   ```bash
